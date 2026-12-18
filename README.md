@@ -5,12 +5,18 @@
 <p align="center"><strong>Efficient Byte-Level Language Modeling with Hash-Based Memory</strong></p>
 
 <p align="center">
-  <a href="hashtrace/report.html">実験レポート</a> ·
+  <a href="https://atemoyacode-sudo.github.io/HashTrace/hashtrace/report.html">実験レポート</a> ·
   <a href="hashtrace_demo.py">PyTorch デモ</a> ·
   <a href="hashtrace/">HashTrace-22M</a> ·
   <a href="research/REPRODUCE.md">再現手順</a> ·
   <a href="LICENSE">MIT License</a>
 </p>
+
+**English abstract** — HashTrace is a byte-level language model that adds six hashed n-gram tables (the last 2, 3, 4, 5, 6 and 8 bytes) to a narrow decoder-only Transformer (width 192, 9 layers). Each table has 131,072 rows × 24 dims; at every byte the model reads one row per table, 144 values in all. The tables hold 84.6% of its 22.3M parameters.
+
+Trained on the same ~300 MB of Japanese, English and Python as a plain 30M Transformer, HashTrace-22M lowers BPB on 18 fresh documents from 1.1306 to 1.1104 (all 3 seeds; spans matching the training data for 64+ bytes excluded). On one NVIDIA L4 it reaches the baseline's final BPB in 15.4 min instead of 54.9 min, and on one Apple M5 CPU thread it processes the same bytes 10.08× faster.
+
+It is a small research model: not instruction-tuned, and its generated text is not coherent. The optimizer, sequence length and batch size also differ between the two models. The rest of this README is in Japanese.
 
 ## 1. Introduction
 
@@ -24,7 +30,7 @@
 - **学習**　NVIDIA L4 での学習スループットは **3.26倍**。基準モデルが54.9分で達した予測精度に、平均 **15.4分** で到達しました。
 - **推論**　Apple M5 の CPU 1スレッドで同じバイト列を逐次処理すると **10.08倍**、M5 GPU で1件ずつ続きを生成すると **1.64〜3.68倍** の速度でした。
 
-[図とデモを見る](hashtrace/report.html) · HTML を保存してブラウザで開くと、生成例の再生や、参照表の読み出しを試せます。
+[図とデモを見る](https://atemoyacode-sudo.github.io/HashTrace/hashtrace/report.html) · 生成例の再生や、参照表の読み出しを試せます。
 
 ## 2. Architecture
 
@@ -157,7 +163,7 @@ for suffix in ("[0]", ".id", "*10"):
 ```bash
 unzip hashtrace.zip -d demo
 python3 -m venv .venv
-.venv/bin/python -m pip install torch numpy safetensors
+.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python hashtrace_demo.py --weights demo/hashtrace/model/weights.safetensors
 ```
 
