@@ -1,0 +1,7 @@
+*.zip
+hashtrace/model/weights.safetensors
+hashtrace/*.dylib
+/flat4x
+__pycache__/
+.DS_Store
+dist/

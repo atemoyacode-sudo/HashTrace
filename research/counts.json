@@ -1,0 +1,87 @@
+{
+  "Byte1": {
+    "params": 30295568,
+    "parts": {
+      "block_matrix": 30146560,
+      "head": 131584,
+      "input": 4096,
+      "embedding": 2064,
+      "norm_bos": 11264
+    },
+    "weights_bytes": 121182272,
+    "kv_bytes": 167772160,
+    "kv_min_for_limit": 141598720,
+    "matrix_mac": 30282240,
+    "mean_mac_train1536": 38151680.0,
+    "mean_mac_3456": 47982080.0,
+    "middle_mac": 47982080.0,
+    "short_mac": 34260480.0,
+    "long_mac": 58181120.0
+  },
+  "three": {
+    "params": 26464713,
+    "parts": {
+      "embedding": 49344,
+      "head": 49344,
+      "input_table": 18874368,
+      "mapping": 110592,
+      "bridges": 294912,
+      "small": 1843200,
+      "large": 5242880,
+      "scales": 73
+    },
+    "weights_bytes": 105858852,
+    "kv_bytes": 15539712,
+    "kv_min_for_limit": 15539712,
+    "matrix_mac": 3849066.666666667,
+    "mean_mac_train1536": 4494890.666666667,
+    "mean_mac_3456": 5034794.666666667,
+    "middle_mac": 5038549.333333334,
+    "short_mac": 4296164.848484849,
+    "long_mac": 5600802.909090909
+  },
+  "four": {
+    "params": 29143500,
+    "parts": {
+      "embedding": 49344,
+      "head": 49344,
+      "input_table": 18874368,
+      "mapping": 110592,
+      "bridges": 491520,
+      "small": 1376256,
+      "large": 8192000,
+      "scales": 76
+    },
+    "weights_bytes": 116574000,
+    "kv_bytes": 15295488,
+    "kv_min_for_limit": 15295488,
+    "matrix_mac": 3707072.0,
+    "mean_mac_train1536": 4270656.0,
+    "mean_mac_3456": 4760469.333333333,
+    "middle_mac": 4759104.0,
+    "short_mac": 4075421.090909091,
+    "long_mac": 5258792.7272727275
+  },
+  "flat": {
+    "params": 22401453,
+    "parts": {
+      "embedding": 49344,
+      "head": 49344,
+      "input_table": 18874368,
+      "mapping": 110592,
+      "bridges": 0,
+      "small": 3317760,
+      "large": 0,
+      "scales": 45
+    },
+    "weights_bytes": 89605812,
+    "kv_bytes": 12684288,
+    "kv_min_for_limit": 12684288,
+    "matrix_mac": 3477696.0,
+    "mean_mac_train1536": 4322688.0,
+    "mean_mac_3456": 5062528.0,
+    "middle_mac": 5064576.0,
+    "short_mac": 4036154.1818181816,
+    "long_mac": 5835787.636363637
+  }
+}

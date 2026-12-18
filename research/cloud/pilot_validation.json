@@ -1,0 +1,25 @@
+{
+  "source": "bd586a7083297a9fe32aaf562b5e99771cc2511b1a445cb83ee0e7c04cfd1844",
+  "id": "KAGGLE_USER/byte-r17-pilot",
+  "duration": 28.575423414,
+  "actual": [
+    {
+      "name": "flat",
+      "network": "flat",
+      "params": 22401453,
+      "seed": 7,
+      "projected_minutes": 35.39038547092053,
+      "bps": 141281.30941406064,
+      "peak": 1217513984
+    },
+    {
+      "name": "four",
+      "network": "four",
+      "params": 29143500,
+      "seed": 7,
+      "projected_minutes": 33.55912790934249,
+      "bps": 148990.76082987408,
+      "peak": 1126106624
+    }
+  ]
+}

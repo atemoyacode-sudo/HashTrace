@@ -1,0 +1,77 @@
+{
+  "shape": {
+    "d": 192,
+    "f": 512,
+    "n": 4,
+    "pre": 1,
+    "stride": 4,
+    "g": 320,
+    "gf": 960,
+    "gn": 8,
+    "local": 192,
+    "distant": [
+      2
+    ],
+    "global_window": 192,
+    "far": [
+      1,
+      4,
+      7
+    ],
+    "orders": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+    ],
+    "rows": 32768,
+    "sub": 96,
+    "rotary": 32,
+    "theta": 10000.0,
+    "init_q": 1.5,
+    "cap": 24.0
+  },
+  "params": 29143500,
+  "batch": 8,
+  "length": 1536,
+  "steps": 24414,
+  "lr": 0.016,
+  "warm": 320,
+  "flat": 0.32,
+  "seed": 7,
+  "data_seed": 1234,
+  "device": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "precision": "torch.float16",
+  "numpy": "2.1.3",
+  "code": {
+    "learn.py": "bea0cf043cb96fc139cdad0cab6d2b8ac4f36a4580fd129e3dcb8bba84dabbdb",
+    "config.py": "56d7188f657b2a2987c444aebd77634e3019d6e3c9ba9e57585dfb17c24d6a0f"
+  },
+  "graph": true,
+  "manifest": "b0c53563bbcc84211c42ea231b9783cbe525a967eacf1b538deb32e9a77a2a58",
+  "initial": null,
+  "train_docs": 2658,
+  "dev": [
+    "code-train-00185",
+    "code-train-00280",
+    "code-train-00048",
+    "code-train-00147",
+    "code-train-00070",
+    "ja-train-00896",
+    "ja-train-00314",
+    "ja-train-00698",
+    "ja-train-00837",
+    "ja-train-00978",
+    "en-train-00631",
+    "en-train-00562",
+    "en-train-00352",
+    "en-train-00669",
+    "en-train-00594"
+  ],
+  "network": "four",
+  "id": "b0b651a22f782820929914f541f02fac6d2a56103edb4c812ef6b7a2795eef07"
+}

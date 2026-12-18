@@ -1,0 +1,227 @@
+{
+  "meta": {
+    "trial": {
+      "shape": {
+        "d": 192,
+        "f": 576,
+        "n": 9,
+        "pre": 0,
+        "stride": 1,
+        "g": 0,
+        "gf": 0,
+        "gn": 0,
+        "local": 192,
+        "distant": [
+          3,
+          7
+        ],
+        "global_window": 192,
+        "far": [],
+        "orders": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          8
+        ],
+        "rows": 131072,
+        "sub": 24,
+        "rotary": 32,
+        "theta": 10000.0,
+        "init_q": 1.5,
+        "cap": 24.0
+      },
+      "params": 22318509,
+      "batch": 8,
+      "length": 1536,
+      "steps": 24414,
+      "lr": 0.016,
+      "warm": 320,
+      "flat": 0.32,
+      "seed": 7,
+      "data_seed": 1234,
+      "device": "Tesla T4",
+      "torch": "2.11.0+cu130",
+      "cuda": "13.0",
+      "precision": "torch.float16",
+      "numpy": "2.1.3",
+      "code": {
+        "learn.py": "bea0cf043cb96fc139cdad0cab6d2b8ac4f36a4580fd129e3dcb8bba84dabbdb",
+        "config.py": "56d7188f657b2a2987c444aebd77634e3019d6e3c9ba9e57585dfb17c24d6a0f"
+      },
+      "graph": true,
+      "manifest": "b0c53563bbcc84211c42ea231b9783cbe525a967eacf1b538deb32e9a77a2a58",
+      "initial": null,
+      "train_docs": 2658,
+      "dev": [
+        "code-train-00185",
+        "code-train-00280",
+        "code-train-00048",
+        "code-train-00147",
+        "code-train-00070",
+        "ja-train-00896",
+        "ja-train-00314",
+        "ja-train-00698",
+        "ja-train-00837",
+        "ja-train-00978",
+        "en-train-00631",
+        "en-train-00562",
+        "en-train-00352",
+        "en-train-00669",
+        "en-train-00594"
+      ],
+      "network": "flat4x",
+      "id": "8606ba681dfc5b727ae43476751e8c646abde22f39208b4380b16b052056d980"
+    },
+    "weights": "def51bd7c72edb30507aaac93d230ca9a02abf77dbf262d873bd7f0e10d37e10",
+    "base": "a23533b85c3d99debb395133afc2370ddb20009e5453c95ba8f5fcce8ee269c4",
+    "base_params": 30295568,
+    "hardware": "arm64",
+    "torch": "2.9.1",
+    "threads": 1,
+    "pilot": true,
+    "files": {
+      "bench.py": "10b0cc37955bb37b6afa538f83a5daf2dc747ceec40d74f21ab21c97f6b8c59a",
+      "stream.cpp": "82c365a9ce2146a2f35900eb9f42c15b4495e4ab99f73c12df51c292aeb5d911",
+      "stream.dylib": "6e94223b22a8f3830c6a5fa7b5af68abf26d2b82ceef8bfe365f3343344986ba",
+      "reference.py": "fa1b81a3fec629e44a7c58509a6df68054ad343251baedf61cb34a0f5e551494",
+      "decode.py": "bb0b7bab2d2e16a60e5195945d9bfba09f0456c739774d6a86c51279d9f74183",
+      "stream.cc": "89a19c479dcd05c6114e7e1cbf98e346268e3d7ac5f555f00c5d64a3a168a3f0",
+      "fast.cc": "5f5d9aac86e8ea02644eee6c397e8eea8963f615c7c871fe2dadbb6f428bae0d"
+    }
+  },
+  "runs": [
+    {
+      "prefix": 256,
+      "category": "code",
+      "doc_id": "code-train-00185",
+      "warm": 1,
+      "reps": 3,
+      "ns": [
+        [
+          555380667,
+          576032417,
+          593286750
+        ],
+        [
+          46290959,
+          58513334,
+          48908875
+        ]
+      ],
+      "speed": [
+        11.273390357185768,
+        9.844464118212784,
+        12.130451784057598
+      ],
+      "us": [
+        2133.4533962962964,
+        181.1439814814815
+      ],
+      "min_ratio": 9.844464118212782,
+      "verify": [
+        {
+          "n": 526,
+          "max_error": 4.57763671875e-05,
+          "mismatch": []
+        },
+        {
+          "n": 526,
+          "max_error": 2.47955322265625e-05,
+          "mismatch": []
+        }
+      ],
+      "calls": 0
+    },
+    {
+      "prefix": 1024,
+      "category": "code",
+      "doc_id": "code-train-00185",
+      "warm": 1,
+      "reps": 3,
+      "ns": [
+        [
+          653154583,
+          656229458,
+          656284250
+        ],
+        [
+          58898917,
+          59867709,
+          58902209
+        ]
+      ],
+      "speed": [
+        11.063963062433986,
+        10.961325712330163,
+        11.14192932900021
+      ],
+      "us": [
+        2430.479474074074,
+        218.15632962962962
+      ],
+      "min_ratio": 10.961325712330165,
+      "verify": [
+        {
+          "n": 1294,
+          "max_error": 4.57763671875e-05,
+          "mismatch": []
+        },
+        {
+          "n": 1294,
+          "max_error": 2.9087066650390625e-05,
+          "mismatch": []
+        }
+      ],
+      "calls": 0
+    },
+    {
+      "prefix": 2592,
+      "category": "code",
+      "doc_id": "code-train-00185",
+      "warm": 1,
+      "reps": 3,
+      "ns": [
+        [
+          1035728333,
+          1047706750,
+          1087410666
+        ],
+        [
+          112540583,
+          148693959,
+          120463833
+        ]
+      ],
+      "speed": [
+        8.365142457978362,
+        7.046061299638945,
+        9.203154145736034
+      ],
+      "us": [
+        3880.3953703703705,
+        446.16234444444444
+      ],
+      "min_ratio": 7.046061299638945,
+      "verify": [
+        {
+          "n": 2862,
+          "max_error": 5.340576171875e-05,
+          "mismatch": []
+        },
+        {
+          "n": 2862,
+          "max_error": 3.0517578125e-05,
+          "mismatch": []
+        }
+      ],
+      "calls": 0
+    }
+  ],
+  "elapsed": 38.2666646669968,
+  "min_avg": 8.365142457978362,
+  "min_round": 7.046061299638945,
+  "n_under": 0,
+  "measurements": 9
+}

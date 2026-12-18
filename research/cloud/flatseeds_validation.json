@@ -1,0 +1,31 @@
+{
+  "source": "d8d36bf7f8325fcf71b52c034d1a9fa5b5b34c4c76543e159981f182579e4625",
+  "id": "KAGGLE_USER/byte-r17-flatseeds",
+  "duration": 2365.400385281,
+  "actual": [
+    {
+      "name": "flat4x17",
+      "network": "flat4x",
+      "params": 22318509,
+      "seed": 17,
+      "id": "1ed7fb37385522466dc249d8642ca4d3c15936faf6e219a8caf20f4772588833",
+      "weights": "59478b67b5c449f3342ef80fab60a05d23bd7c5fbd51aade88bd23b6094982bf",
+      "dev": 1.1224637695645832,
+      "elapsed": 2298.680087957,
+      "bps": 130509.34471992168,
+      "peak": 1195647488
+    },
+    {
+      "name": "flat4x27",
+      "network": "flat4x",
+      "params": 22318509,
+      "seed": 27,
+      "id": "39c9e5d4dedd8bb242c2ee1f978ace8cb36cd9783f250ea93559f8d16cc0dfce",
+      "weights": "31098c8afc7eab3f8c666077e04132993da27e0d8c093763578ea75c09a0f697",
+      "dev": 1.1198402458851089,
+      "elapsed": 2344.866407407,
+      "bps": 127938.73077475023,
+      "peak": 1195647488
+    }
+  ]
+}

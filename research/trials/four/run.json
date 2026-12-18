@@ -1,0 +1,80 @@
+{
+  "shape": {
+    "d": 192,
+    "f": 512,
+    "n": 4,
+    "pre": 1,
+    "stride": 4,
+    "g": 320,
+    "gf": 960,
+    "gn": 8,
+    "local": 192,
+    "distant": [
+      2
+    ],
+    "global_window": 192,
+    "far": [
+      1,
+      4,
+      7
+    ],
+    "orders": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      8
+    ],
+    "rows": 32768,
+    "sub": 96,
+    "rotary": 32,
+    "theta": 10000.0,
+    "init_q": 1.5,
+    "cap": 24.0
+  },
+  "params": 29143500,
+  "batch": 8,
+  "length": 1536,
+  "steps": 24414,
+  "lr": 0.016,
+  "warm": 320,
+  "flat": 0.32,
+  "seed": 7,
+  "data_seed": 1234,
+  "device": "Apple M5",
+  "mlx": "0.31.2",
+  "numpy": "2.3.4",
+  "python": "3.13.9",
+  "code": {
+    "config.py": "56d7188f657b2a2987c444aebd77634e3019d6e3c9ba9e57585dfb17c24d6a0f",
+    "net.py": "1d47535edd1fccee5b0ae5fac8f18c7fa218ad71780e2bbcf32fc68fa279a31f",
+    "pilot.py": "a578ab58782459fd7494de186beeb8c9c51cf95f4363777829f950981afc282d",
+    "optim.py": "5981e2cc627228be9ba6494611bd758850f707a41713217feaf775261a5c8108",
+    "run.py": "2ade2e18f7ef3136cc194e74bc3cae5e675ede10bc72d2749d5cbc6ca846e70b",
+    "corpus.py": "b6c0586b7e091dc07d1f25ca383070eddf243ca4282d8285b9e72acd00d64fdd",
+    "local.py": "ea90c6e9a1c98d148391f9216b66c2bd2e5703f320aa5ae3806d6cbbef568dd1"
+  },
+  "manifest": "b0c53563bbcc84211c42ea231b9783cbe525a967eacf1b538deb32e9a77a2a58",
+  "initial": null,
+  "train_docs": 2658,
+  "dev": [
+    "code-train-00185",
+    "code-train-00280",
+    "code-train-00048",
+    "code-train-00147",
+    "code-train-00070",
+    "ja-train-00896",
+    "ja-train-00314",
+    "ja-train-00698",
+    "ja-train-00837",
+    "ja-train-00978",
+    "en-train-00631",
+    "en-train-00562",
+    "en-train-00352",
+    "en-train-00669",
+    "en-train-00594"
+  ],
+  "network": "four",
+  "id": "c9a72b068e8bf743e3397a362495539d5accc8aae06616e71e195398044964ef"
+}

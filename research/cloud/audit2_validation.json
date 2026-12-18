@@ -1,0 +1,103 @@
+{
+  "source": "a855c27de84dfbd63d6c90f0264f214526b113e9ff4f5798e1a8723197d8ed54",
+  "id": "KAGGLE_USER/byte-r17-audit2",
+  "duration": 100.557044096,
+  "actual": [
+    {
+      "name": "flat",
+      "network": "flat",
+      "params": 22401453,
+      "seed": 7,
+      "projected_minutes": 34.92791629367432,
+      "bps": 143151.96927179804,
+      "peak": 1236388352,
+      "loss_diff": 0.0,
+      "rel_update": 0.00272383348083338,
+      "rel_state": 4.892380990770955e-05
+    },
+    {
+      "name": "four",
+      "network": "four",
+      "params": 29143500,
+      "seed": 7,
+      "projected_minutes": 34.11028260972835,
+      "bps": 146583.36482307495,
+      "peak": 1144980992,
+      "loss_diff": 0.0,
+      "rel_update": 0.006585821812421792,
+      "rel_state": 8.189121220359563e-05
+    },
+    {
+      "name": "three",
+      "network": "three",
+      "params": 26464713,
+      "seed": 7,
+      "projected_minutes": 36.61219940185422,
+      "bps": 136566.50192249243,
+      "peak": 1260858880,
+      "loss_diff": 0.0,
+      "rel_update": 0.004415081218932269,
+      "rel_state": 7.962799100703441e-05
+    },
+    {
+      "name": "flat4x",
+      "network": "flat4x",
+      "params": 22318509,
+      "seed": 7,
+      "projected_minutes": 34.108042687309805,
+      "bps": 146592.99115572803,
+      "peak": 1222058496,
+      "loss_diff": 0.0,
+      "rel_update": 0.003140495100421055,
+      "rel_state": 5.873926846378059e-05
+    },
+    {
+      "name": "flatplain",
+      "network": "flatplain",
+      "params": 3416493,
+      "seed": 7,
+      "projected_minutes": 30.345205315482215,
+      "bps": 164770.67622439135,
+      "peak": 991900160,
+      "loss_diff": 0.0,
+      "rel_update": 0.0016555121191732074,
+      "rel_state": 3.649528047880129e-05
+    },
+    {
+      "name": "three4x",
+      "network": "three4x",
+      "params": 26381769,
+      "seed": 7,
+      "projected_minutes": 36.719543168809096,
+      "bps": 136167.2713904344,
+      "peak": 1247422976,
+      "loss_diff": 0.0,
+      "rel_update": 0.005757249406619759,
+      "rel_state": 8.717247863445482e-05
+    },
+    {
+      "name": "threeplain",
+      "network": "threeplain",
+      "params": 7479753,
+      "seed": 7,
+      "projected_minutes": 31.62226406521313,
+      "bps": 158116.44573230846,
+      "peak": 1011380736,
+      "loss_diff": 0.0,
+      "rel_update": 0.005177032986744182,
+      "rel_state": 6.493141820024394e-05
+    },
+    {
+      "name": "four4x",
+      "network": "four4x",
+      "params": 29060556,
+      "seed": 7,
+      "projected_minutes": 36.05157723320838,
+      "bps": 138690.18732956637,
+      "peak": 1130733056,
+      "loss_diff": 0.0,
+      "rel_update": 0.004686219248220572,
+      "rel_state": 7.350115075067568e-05
+    }
+  ]
+}

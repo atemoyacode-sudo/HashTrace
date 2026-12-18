@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 568 132" width="568" height="132" role="img" aria-labelledby="title desc"><title id="title">HashTrace</title><desc id="desc">Six stacked lookup tables.</desc>
+<path d="M8 94l64 -31 64 31 -64 31z" fill="#12308f" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M8 83l64 -31 64 31 -64 31z" fill="#1b43c2" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M8 72l64 -31 64 31 -64 31z" fill="#335ee4" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M8 61l64 -31 64 31 -64 31z" fill="#4871ef" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M8 50l64 -31 64 31 -64 31z" fill="#658dff" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M8 39l64 -31 64 31 -64 31z" fill="#285bed" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+<g transform="matrix(1 .49 -1 .49 72 39)">
+<path d="M-19 -29h9v10h20v-10h9v10h10v9H19v20h10v9H19v10h-9V19h-20v10h-9V19h-10v-9h10v-20h-10v-9h10zM-10 -10v20h20v-20z" fill="#fff" fill-rule="evenodd"/>
+</g>
+<style>@media(prefers-color-scheme:dark){.word{fill:#f2f6ff}}</style>
+<text x="153" y="98" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="86" text-anchor="start" fill="#121826" letter-spacing="-4" class="word">HashTrace</text>
+</svg>

@@ -1,0 +1,1 @@
+集計に使う 6 本の結果（JSON のみ）。flat4x の 3 本と Byte1-30M の seed 17・27 は gcp/out（バケットの out/ の写し）から、Byte1-30M の seed 7 は初期の重みを直して学習し直した gcp/out_s7v2 から取った。gcp/out/byte1_s7_oldinit は初期の重みが元と違った最初の seed 7 で、比較には使わない。重みはそれぞれ元の場所にある。

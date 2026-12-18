@@ -1,0 +1,259 @@
+{
+  "split": "train/dev",
+  "prog": "181af5afc6753509905ca36b7aa614db242a169a00ae75eea4fad044023d0b98",
+  "source": "4903c8b09cb241178040e549be373d9f56fab0d39d5691937f9e772a68cdf858",
+  "data": {
+    "2": {
+      "unseen": {
+        "total": 1088981,
+        "coverage": 0.9999935719723301,
+        "purity_mean": 0.9788166681441915,
+        "purity_median": 1.0,
+        "dominated": 0.013858827656313563,
+        "mean_exact_count": 967483.736715333
+      },
+      "strict": {
+        "total": 767644,
+        "coverage": 0.9999908811897181,
+        "purity_mean": 0.976286382739986,
+        "purity_median": 1.0,
+        "dominated": 0.0161624398809865,
+        "mean_exact_count": 841158.8750866287
+      },
+      "code": {
+        "total": 252395,
+        "coverage": 0.9999881138691337,
+        "purity_mean": 0.9750354883824263,
+        "purity_median": 1.0,
+        "dominated": 0.017528080984171635,
+        "mean_exact_count": 1148911.1122882783
+      },
+      "ja": {
+        "total": 249319,
+        "coverage": 0.9999839562969529,
+        "purity_mean": 0.968814617900707,
+        "purity_median": 0.9999990076500259,
+        "dominated": 0.02204805891247759,
+        "mean_exact_count": 890450.1750728986
+      },
+      "en": {
+        "total": 265930,
+        "coverage": 1.0,
+        "purity_mean": 0.9844786604797688,
+        "purity_median": 1.0,
+        "dominated": 0.009348324747113902,
+        "mean_exact_count": 502857.8803519723
+      }
+    },
+    "3": {
+      "unseen": {
+        "total": 1088967,
+        "coverage": 0.9977501613914839,
+        "purity_mean": 0.8052112330611856,
+        "purity_median": 0.9581199884069173,
+        "dominated": 0.16017657100720223,
+        "mean_exact_count": 369704.59039805614
+      },
+      "strict": {
+        "total": 767644,
+        "coverage": 0.9968084164013528,
+        "purity_mean": 0.7777436456233674,
+        "purity_median": 0.947963963963964,
+        "dominated": 0.1892387617176712,
+        "mean_exact_count": 278386.384755173
+      },
+      "code": {
+        "total": 252395,
+        "coverage": 0.9929792587016383,
+        "purity_mean": 0.7182200638368859,
+        "purity_median": 0.9174462705436157,
+        "dominated": 0.2553854077933398,
+        "mean_exact_count": 649256.7313932526
+      },
+      "ja": {
+        "total": 249319,
+        "coverage": 0.9986402961667582,
+        "purity_mean": 0.7837233103318673,
+        "purity_median": 0.9469200524246396,
+        "dominated": 0.18264151548818983,
+        "mean_exact_count": 93554.91171150214
+      },
+      "en": {
+        "total": 265930,
+        "coverage": 0.9987252284435754,
+        "purity_mean": 0.8286315123534865,
+        "purity_median": 0.9603725923586991,
+        "dominated": 0.1326439288534577,
+        "mean_exact_count": 99678.36718685368
+      }
+    },
+    "4": {
+      "unseen": {
+        "total": 1088953,
+        "coverage": 0.9809211233175353,
+        "purity_mean": 0.5500393426223669,
+        "purity_median": 0.6253542305245503,
+        "dominated": 0.43200303410707347,
+        "mean_exact_count": 236088.85208636185
+      },
+      "strict": {
+        "total": 767644,
+        "coverage": 0.9729366737706541,
+        "purity_mean": 0.4919233342618771,
+        "purity_median": 0.5088508850885088,
+        "dominated": 0.4963081845230341,
+        "mean_exact_count": 156312.13770185137
+      },
+      "code": {
+        "total": 252395,
+        "coverage": 0.9367578597040354,
+        "purity_mean": 0.41871589713116647,
+        "purity_median": 0.2905765811531623,
+        "dominated": 0.5802294023257196,
+        "mean_exact_count": 408025.31277560967
+      },
+      "ja": {
+        "total": 249319,
+        "coverage": 0.9906024009401609,
+        "purity_mean": 0.5117250817624341,
+        "purity_median": 0.5326843937955049,
+        "dominated": 0.48200097064403435,
+        "mean_exact_count": 30987.354617979378
+      },
+      "en": {
+        "total": 265930,
+        "coverage": 0.9907118414620388,
+        "purity_mean": 0.5428398882780255,
+        "purity_median": 0.6105005139558789,
+        "dominated": 0.43007182341217615,
+        "mean_exact_count": 34906.89109916143
+      }
+    },
+    "5": {
+      "unseen": {
+        "total": 1088939,
+        "coverage": 0.9495848711452156,
+        "purity_mean": 0.36719182788173743,
+        "purity_median": 0.23674475955610358,
+        "dominated": 0.6502522179846622,
+        "mean_exact_count": 150991.00697835232
+      },
+      "strict": {
+        "total": 767644,
+        "coverage": 0.9284889870825539,
+        "purity_mean": 0.29782015593210737,
+        "purity_median": 0.1360733774526878,
+        "dominated": 0.7298226782206335,
+        "mean_exact_count": 85366.96515702592
+      },
+      "code": {
+        "total": 252395,
+        "coverage": 0.8456308563957289,
+        "purity_mean": 0.2647517269805784,
+        "purity_median": 0.04386617100371747,
+        "dominated": 0.7617068483924008,
+        "mean_exact_count": 232804.14177776896
+      },
+      "ja": {
+        "total": 249319,
+        "coverage": 0.9699100349351634,
+        "purity_mean": 0.31287577712373715,
+        "purity_median": 0.16805826967489784,
+        "dominated": 0.7152924566519199,
+        "mean_exact_count": 12208.27371760676
+      },
+      "en": {
+        "total": 265930,
+        "coverage": 0.9682961681645545,
+        "purity_mean": 0.3150903161447393,
+        "purity_median": 0.2032103825136612,
+        "dominated": 0.7131839205806039,
+        "mean_exact_count": 14022.797886661903
+      }
+    },
+    "6": {
+      "unseen": {
+        "total": 1088925,
+        "coverage": 0.9087742498335515,
+        "purity_mean": 0.25029274917429695,
+        "purity_median": 0.07362924281984334,
+        "dominated": 0.7776421700300755,
+        "mean_exact_count": 101751.80473586335
+      },
+      "strict": {
+        "total": 767644,
+        "coverage": 0.8706053847877402,
+        "purity_mean": 0.17893588112938127,
+        "purity_median": 0.03168771526980482,
+        "dominated": 0.854618807676475,
+        "mean_exact_count": 49576.42752239319
+      },
+      "code": {
+        "total": 252395,
+        "coverage": 0.7490639671942788,
+        "purity_mean": 0.1798893895116078,
+        "purity_median": 0.007541263517359135,
+        "dominated": 0.8363042057093049,
+        "mean_exact_count": 143006.69870639275
+      },
+      "ja": {
+        "total": 249319,
+        "coverage": 0.9291149090121491,
+        "purity_mean": 0.17863312494723962,
+        "purity_median": 0.04757427604362542,
+        "dominated": 0.8616270721445217,
+        "mean_exact_count": 3621.4430829579774
+      },
+      "en": {
+        "total": 265930,
+        "coverage": 0.9311059301319896,
+        "purity_mean": 0.1783147482013299,
+        "purity_median": 0.05130457938082264,
+        "dominated": 0.8654307524536532,
+        "mean_exact_count": 3985.924269544617
+      }
+    },
+    "8": {
+      "unseen": {
+        "total": 1088897,
+        "coverage": 0.8026085111814983,
+        "purity_mean": 0.13018850795155232,
+        "purity_median": 0.007625121308748093,
+        "dominated": 0.8940230343182137,
+        "mean_exact_count": 43980.0076572899
+      },
+      "strict": {
+        "total": 767644,
+        "coverage": 0.7200199571676454,
+        "purity_mean": 0.06503666287770786,
+        "purity_median": 0.0020803089711488643,
+        "dominated": 0.9569891772748826,
+        "mean_exact_count": 16149.743648097296
+      },
+      "code": {
+        "total": 252395,
+        "coverage": 0.5527130093702332,
+        "purity_mean": 0.08313377545352008,
+        "purity_median": 0.000273224043715847,
+        "dominated": 0.9269795360446919,
+        "mean_exact_count": 47489.35719408071
+      },
+      "ja": {
+        "total": 249319,
+        "coverage": 0.7959240972408842,
+        "purity_mean": 0.05878953559913465,
+        "purity_median": 0.003447024673439768,
+        "dominated": 0.9676679274343312,
+        "mean_exact_count": 823.5702252937
+      },
+      "en": {
+        "total": 265930,
+        "coverage": 0.8076486293385478,
+        "purity_mean": 0.05371754430287417,
+        "purity_median": 0.003914524074562488,
+        "dominated": 0.975459707441808,
+        "mean_exact_count": 774.0600872410033
+      }
+    }
+  }
+}

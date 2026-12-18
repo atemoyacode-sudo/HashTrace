@@ -1,0 +1,31 @@
+{
+  "source": "6a238b75b10485a928f0c769a2b4205be7e0d1dfee978a16e14a2ce3102e9e54",
+  "id": "KAGGLE_USER/byte-r17-pair3",
+  "duration": 2350.272158574,
+  "actual": [
+    {
+      "name": "flatplain",
+      "network": "flatplain",
+      "params": 3416493,
+      "seed": 7,
+      "id": "e428fe2d80de7aa75fffbc08ca42327243693e2c411f70ffecb8d9c46391caae",
+      "weights": "d09f286b961a5ca71574507153b3292ab3c1440af6c16b3cf6a6386c911a3b8c",
+      "dev": 1.2603536187821975,
+      "elapsed": 1934.888457989,
+      "bps": 155047.30040707366,
+      "peak": 964192768
+    },
+    {
+      "name": "three4x",
+      "network": "three4x",
+      "params": 26381769,
+      "seed": 7,
+      "id": "ac06fda641cd22c86281ff8e52fd9453c95a8d51de4cd08597937bf1c37e49a6",
+      "weights": "c598aaafcbfd0e1b3e4c904cafd60e6f3ae3ae34a215dbbaf1b28e1fb1844923",
+      "dev": 1.134982813094542,
+      "elapsed": 2333.710147995,
+      "bps": 128550.33957740785,
+      "peak": 1216775680
+    }
+  ]
+}

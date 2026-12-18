@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="HashTrace-22M の研究報告。ハッシュで引く6枚の参照表と幅192のTransformerで次のバイトを予測。CPUとGPUの速度、学習時間、予測精度を比較する。">
+<meta name="color-scheme" content="light dark">
+<title>HashTrace — Efficient Byte-Level Language Modeling with Hash-Based Memory</title>
+<style>
+:root{--bg:#fff;--ink:#131519;--body:#353b44;--sub:#5b6470;--line:#dce0e5;--thin:#eaecef;--soft:#f6f7f9;--accent:#164de1;--lift:#ebf1ff;--dots:#aab5c3;--base:#555e6b;--warm:#a55221;--paper:#fff;--shade:#d6dfeb;--sky:#7aa3ff;--sans:"Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;--mono:"SFMono-Regular",Menlo,Consolas,monospace;--serif:Georgia,"Times New Roman",serif;color-scheme:light;scroll-behavior:smooth;scroll-padding-top:82px}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111316;--ink:#f5f6f8;--body:#e2e5e9;--sub:#aab1bc;--line:#363c45;--thin:#292e35;--soft:#1a1e24;--accent:#89acff;--lift:#202e4c;--dots:#758298;--base:#aeb6c4;--warm:#f6ae73;--paper:#161a21;--shade:#2e3745;--sky:#416bc9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-variant-numeric:tabular-nums;line-break:strict}
+p,h1,h2,h3,h4,ul,ol,figure,pre{margin:0}h1,h2,h3,h4{line-height:1.28;letter-spacing:-.038em;text-wrap:balance}h2{font-size:clamp(27px,3.05vw,43px);font-weight:650}h3{font-size:clamp(19px,2vw,26px);font-weight:600}p{color:var(--body);text-wrap:pretty}a{color:inherit;text-decoration:none}button,select,input{font:inherit;color:inherit}button,select,summary{cursor:pointer}button{border:0;background:none;line-height:1.35;padding:0}button:disabled{opacity:.4;cursor:default}button svg,a svg{width:17px;height:17px;flex:none}button:hover,a:hover,summary:hover{color:var(--accent)}:focus-visible{outline:3px solid var(--sky);outline-offset:4px}::selection{background:var(--lift);color:var(--accent)}
+[hidden]{display:none!important}.wrap{width:min(1160px,88%);margin:auto}.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.between{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}.tiny,.caption{font-size:13px;line-height:1.75;color:var(--sub)}.mono,.kicker,.figlabel{font-family:var(--mono);font-weight:500;font-size:11px;line-height:1.55;letter-spacing:.065em;text-transform:uppercase}.kicker{color:var(--accent);display:flex;align-items:center;gap:11px;letter-spacing:.095em}.kicker:before{content:"";display:inline-block;width:21px;height:2px;background:currentColor}.figlabel{color:var(--sub)}.num{font-family:var(--mono);font-size:.94em;letter-spacing:-.045em}.ht{color:var(--accent)}.dim{color:var(--sub)}.now{white-space:nowrap}.icon{display:inline-flex;align-items:center;justify-content:center;gap:8px}.skip{position:fixed;top:8px;left:6%;padding:9px;background:var(--bg);transform:translateY(-180%);z-index:50}.skip:focus{transform:none}
+.site{position:sticky;z-index:20;top:0;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--thin)}.nav{height:68px;display:flex;align-items:center;gap:30px}.brand{display:inline-flex;align-items:center;gap:10px;font:650 21px/1 var(--sans);letter-spacing:-.035em}.brand svg{width:28px;height:28px;color:var(--accent)}.version{margin-left:-20px;font:11px var(--mono);color:var(--sub);letter-spacing:-.02em}.links{display:flex;align-items:center;gap:clamp(18px,2.35vw,34px);margin-left:auto;font-size:13px;font-weight:500;color:var(--body)}.links a{display:block;padding:12px 0}.links a[aria-current]{color:var(--accent)}.tools{display:flex;align-items:center;gap:10px}.round{height:36px;width:36px;display:grid;place-items:center;border-radius:50%}.round:hover{background:var(--soft)}.outline,.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font-size:14px;font-weight:550;line-height:1.3;padding:10px 17px;border-radius:8px;transition:background .15s,color .15s,border-color .15s}.outline{border:1px solid var(--line);min-height:35px;padding:8px 13px;border-radius:7px;font-size:13px}.primary{background:var(--ink);color:var(--bg)}.primary:hover{background:var(--accent);color:var(--bg)}.secondary{color:var(--ink);border:1px solid var(--line);background:var(--bg)}.outline:hover,.secondary:hover{border-color:var(--dots);background:var(--soft);color:var(--ink)}#menu{display:none}
+.intro{display:grid;grid-template-columns:1.04fr 1fr;align-items:center;gap:2%;padding-block:clamp(38px,4.1vw,66px) clamp(38px,4.2vw,68px)}.intro>*{min-width:0}.meta{display:flex;align-items:center;gap:14px}.date{color:var(--sub);border-left:1px solid var(--line);padding-left:14px}.intro h1{font-size:clamp(70px,8.15vw,113px);line-height:1.01;letter-spacing:-.051em;font-weight:600;margin:19px 0 13px -.055em}.intro h1 span{color:var(--accent)}.subtitle{font:italic clamp(21px,1.85vw,27px)/1.22 var(--serif);letter-spacing:-.026em;color:var(--body);max-width:490px}.intro-copy{margin-top:23px;font-size:15px;line-height:1.9;max-width:32em}.actions{margin-top:26px;display:flex;gap:11px;flex-wrap:wrap}.art{align-self:stretch;display:flex;align-items:center;justify-content:center;position:relative}.art svg{width:100%;height:auto;overflow:visible;max-height:414px}.art .wire{animation:runpath 5s linear infinite}.art .pulse{animation:pulse 6s ease-in-out infinite}.paused .wire,.paused .pulse{animation-play-state:paused}#artToggle{position:absolute;bottom:0;right:0;width:32px;height:32px;border:1px solid var(--thin);background:var(--bg);color:var(--sub)}#artToggle svg{width:13px;height:13px}
+@keyframes runpath{to{stroke-dashoffset:-84}}@keyframes pulse{0%,30%,100%{opacity:.2}14%{opacity:1}}
+.metrics{border-block:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:29px 0 28px}.metric{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-left:clamp(16px,3vw,47px);border-left:1px solid var(--line)}.metric:first-child{padding-left:0;border:0}.metric .n{font-size:clamp(32px,3.65vw,54px);font-weight:520;letter-spacing:-.045em;line-height:1.06;display:block}.metric .n i{color:var(--accent);font-style:normal;font-size:.8em;margin-left:3px}.metric strong{font-size:14px;letter-spacing:-.02em;font-weight:600;margin-top:6px}.metric small{font-size:12px;color:var(--sub);line-height:1.5}.metric:hover .n{color:var(--accent)}
+.section{padding:clamp(60px,6.8vw,102px) 0;border-top:1px solid var(--line)}.section.demo{border:0;padding-top:clamp(46px,4.7vw,71px)}.section h2{margin-top:13px}.lead{font-size:16px;line-height:1.9;max-width:48em;margin-top:18px}.sec-head{display:flex;align-items:end;gap:20px;justify-content:space-between;flex-wrap:wrap;margin-bottom:28px}.graph-head{display:flex;align-items:center;gap:20px;justify-content:space-between;flex-wrap:wrap;margin-bottom:22px}.ctrls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.segment{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--soft);border-radius:9px;max-width:100%}.segment button{flex:1 0 auto;min-height:33px;padding:6px 14px;font-size:13px;white-space:nowrap;font-weight:500;color:var(--sub);border-radius:6px;border:1px solid transparent}.segment button[aria-pressed=true]{color:var(--ink);background:var(--bg);border-color:var(--thin);box-shadow:0 1px 3px #0000000b}.segment button:hover{color:var(--accent)}
+select{background:var(--bg);border:1px solid var(--line);padding:8px 26px 8px 12px;min-height:38px;border-radius:7px;appearance:none;cursor:pointer;font-size:13px;line-height:1.4}.choice{position:relative;display:inline-flex}.choice:after{content:"";width:6px;height:6px;position:absolute;right:12px;top:calc(50% - 5px);transform:rotate(45deg);border:solid var(--sub);border-width:0 1.5px 1.5px 0;pointer-events:none}
+.demo-grid,.duo{display:grid;grid-template-columns:1fr 1fr;gap:22px}.demo-grid>* ,.duo>*,.split>*{min-width:0}.panel{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--bg)}.lane{--series:var(--base);display:flex;flex-direction:column}.lane.hash{--series:var(--accent)}.lane>header{display:flex;align-items:center;justify-content:space-between;padding:17px 21px;gap:10px;line-height:1.25;border-bottom:1px solid var(--thin)}.lane>header b{font-size:16px;font-weight:600;letter-spacing:-.035em;display:flex;align-items:center;gap:9px}.marker{display:inline-block;flex-shrink:0;background:var(--series,var(--accent));width:9px;height:9px;border-radius:50%}.lane>header span:last-child{font-size:12px;font-family:var(--mono);color:var(--series);letter-spacing:-.035em}.lane pre{font:14px/1.85 var(--mono),var(--sans);height:186px;white-space:pre-wrap;word-break:break-word;overflow:auto;margin:18px 21px 14px;overflow-wrap:anywhere;scrollbar-width:thin}.lane pre mark{color:var(--ink);background:var(--soft);box-decoration-break:clone;-webkit-box-decoration-break:clone}.lane.running pre:after{content:"";display:inline-block;width:6px;height:15px;background:var(--series);margin-left:2px;vertical-align:middle}.lane>footer{padding:15px 21px 18px;margin-top:auto}.lane .bar{height:5px;background:var(--soft);border-radius:12px;overflow:hidden;margin-top:8px}.lane .bar div{height:100%;background:var(--series)}.lane .score{font:12px/1.4 var(--mono);color:var(--sub);display:flex;justify-content:space-between}.lane .score span:last-child{color:var(--series);font-weight:600}.toolbar{display:flex;align-items:center;gap:13px;margin:18px 0 12px}.toolbar input{flex:1;min-width:35px;accent-color:var(--accent);cursor:pointer;height:26px}.play{flex:none;background:var(--ink);color:var(--bg);width:38px;height:38px}.play:hover{color:var(--bg);background:var(--accent)}.subbtn{font-size:13px;white-space:nowrap}.tooltext{font:12px var(--mono);color:var(--sub)}
+.section-alt{background:var(--soft)}.split{display:grid;grid-template-columns:1fr 1.85fr;gap:clamp(24px,5.5vw,88px);align-items:start}.summary{display:flex;flex-direction:column;gap:18px}.summary p{font-size:15px;line-height:1.9}.subheading{margin:0 0 12px}.stat{font-size:clamp(38px,4vw,60px);letter-spacing:-.04em;line-height:1.08;font-weight:550;color:var(--accent)}.stat sup{vertical-align:middle;font-size:.42em;letter-spacing:-.02em}.figure{margin-top:32px}.paper{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.2vw,32px)}.paper .caption{margin-top:14px}.hr{border:0;border-top:1px solid var(--line);margin:clamp(35px,4.6vw,70px) 0}.links-row{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px}
+.stream{display:flex;gap:6px;flex-wrap:nowrap;margin:16px 0 20px;justify-content:center}.byte{flex:1 1 0;min-width:0;color:var(--sub);background:var(--soft);text-align:center;padding:8px 0;font:600 19px/1.35 var(--mono);border-radius:6px;transition:background .2s}.byte.selected{background:var(--lift);color:var(--accent)}.byte small{font-size:11px;display:block;margin-top:4px;font-weight:400}.hashes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}.hashes button{position:relative;display:grid;gap:2px;border:1px solid var(--line);border-radius:6px;font-family:var(--mono);padding:9px 2px;letter-spacing:-.05em;font-size:13px;background:var(--bg)}.hashes button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--lift)}.hashes small{font-size:10px;letter-spacing:0}.hashes canvas{display:block;width:100%;max-width:68px;height:auto;margin:6px auto}.connector{display:flex;gap:12px;align-items:center;justify-content:center;font-size:12px;color:var(--sub);margin:13px 0}.connector:after,.connector:before{content:"";height:1px;flex:1;background:var(--line)}.cells{display:flex;gap:4px}.cells span{position:relative;display:block;border-radius:4px;flex:1;text-align:center;font:12px/2.7 var(--mono);color:var(--sub);background:var(--soft);border:1px solid var(--line)}.cells .far{background:var(--accent);border-color:var(--accent);color:var(--bg)}.legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:var(--sub);line-height:1.55;font-size:12px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:16px;height:3px;background:var(--accent);display:inline-block;border-radius:3px}.legend .other{background:var(--base)}.legend .warm{background:var(--warm)}
+.alloc{display:grid;gap:14px;margin:10px 0 2px}.alloc .between{font-size:13px;font-weight:550;gap:2px}.strip{margin-top:5px;height:12px;display:flex;overflow:hidden;border-radius:2px}.strip span{background:var(--accent)}.strip .fill{background:var(--dots)}.alloc .legend{gap:5px 18px}.alloc .legend i{width:9px;height:9px;border-radius:2px}
+details{border-top:1px solid var(--line);margin-top:24px}summary{font-weight:520;font-size:14px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.6;padding:16px 0;min-height:50px}summary::-webkit-details-marker{display:none}summary:after{content:"+";font:20px/1 var(--mono);color:var(--sub)}details[open]>summary:after{content:"−"}details p{margin:8px 0 12px;max-width:60em;font-size:14px}details+details{margin-top:0}details[open]{padding-bottom:12px}.tablebox{width:100%;overflow-x:auto;scrollbar-width:thin;overscroll-behavior:contain}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;text-align:right}td,th{padding:10px 12px 10px 0;border-bottom:1px solid var(--thin)}th{font-size:12px;color:var(--sub);font-weight:500}td:first-child,th:first-child{text-align:left}td:last-child,th:last-child{padding-right:0}td{font-variant-numeric:tabular-nums}tbody tr:last-child td{border:0}tr.em td{font-weight:600;color:var(--accent)}tr:hover td{background:var(--soft)}
+
+.trainnums{margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:24px 0;border-top:1px solid var(--line)}.trainnums b{display:block;font-size:clamp(24px,2.4vw,35px);font-weight:500;letter-spacing:-.035em;line-height:1.15}.trainnums em{font-style:normal;color:var(--accent)}.trainnums .tiny{display:block;margin-top:5px}.plot{display:block;position:relative;min-width:0;touch-action:pan-y}.plot svg{width:100%;display:block}.tip{font-size:12px;line-height:1.65;padding:10px 13px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);box-shadow:0 6px 18px #0001;position:absolute;pointer-events:none;white-space:nowrap;top:16px;z-index:2}.tip strong{display:block}.chart-note{margin-top:12px}.train-aside{display:flex;flex-direction:column;gap:14px}.train-aside .stat{margin-top:8px}.timebar{margin-top:12px;display:grid;gap:13px}.timebar>div{font-size:13px}.timebar .strip{height:9px}.timebar>div+div .strip span{background:var(--base)}.speedcats{margin:26px 0 0}.barchart{display:grid;gap:14px;margin-top:22px}.bgroup{display:grid;gap:9px}.brow{display:grid;grid-template-columns:108px 1fr 68px;align-items:center;gap:10px;font-size:13px;min-width:0}.barbg{position:relative;height:14px;background:var(--soft);border-radius:2px}.barbg .rect{display:block;height:100%;background:var(--accent);border-radius:2px}.barbg .ci{position:absolute;height:1px;top:50%;background:var(--ink)}.ci:before,.ci:after{content:"";position:absolute;width:1px;height:7px;background:var(--ink);top:-3px}.ci:after{right:0}.goal{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--base)}.barval{font-weight:600;font-family:var(--mono);letter-spacing:-.05em;text-align:right}.gtitle{font:500 12px/1.5 var(--mono);color:var(--sub)}.brow span{min-width:0}.bgroup+.bgroup{padding-top:14px;border-top:1px solid var(--thin)}.device-note{margin-top:17px}.delta{font-size:28px;font-weight:550;letter-spacing:-.035em}.bp-row{display:grid;grid-template-columns:74px 1fr minmax(62px,auto);align-items:center;gap:10px;font-size:13px;line-height:1.55}.bp-row.avg{font-weight:600;color:var(--accent)}.range{height:30px;position:relative;background:linear-gradient(to right,var(--thin) 1px,transparent 1px) 0 0/20% 100%}.range:after{content:"";position:absolute;width:1px;height:100%;left:80%;background:var(--base)}.range i{position:absolute;top:13px;height:4px;background:var(--sky);border-radius:2px}.range b{position:absolute;top:10px;width:10px;height:10px;transform:translateX(-50%);background:var(--accent);border-radius:50%;z-index:1}.bpa{display:flex;justify-content:space-between;margin:0 75px 0 84px;color:var(--sub);font:10px var(--mono)}.bpchoose,.sublabel{font-size:13px}.bpblock{padding-block:14px}.bpblock h3{font-size:19px;margin-bottom:4px}.bpblock .delta{margin-top:9px}.diff{margin:20px 0 30px}.heat{white-space:pre-wrap;line-height:2.1;font-size:16px;overflow-wrap:anywhere;margin-top:19px;cursor:crosshair}.heat.code{font:14px/1.95 var(--mono)}.heat .sel{outline:2px solid var(--ink);outline-offset:1px;position:relative;border-radius:2px;z-index:1}.readout{line-height:1.8;min-height:2em;padding-top:15px;color:var(--body);font-size:14px}.heat-values{font-size:14px;margin:13px 0;display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap}.rank .brow{grid-template-columns:110px 1fr 70px}.rank .rect{background:var(--dots)}.rank .ranked .rect{background:var(--accent)}.ranked{font-weight:600;color:var(--accent)}.rank .brow:last-child{margin-bottom:9px}.limits{display:grid;gap:0}.limit{display:grid;grid-template-columns:1fr 2.3fr;gap:18px;padding:21px 0;border-top:1px solid var(--line)}.limit h3{font-size:18px}.limit p{font-size:15px;line-height:1.85}.endbar{border-top:1px solid var(--line);padding:28px 0 42px}.endbar a{font-size:13px}
+@media(max-width:1040px){.wrap{width:90%}.nav{gap:23px}.links{gap:18px}.version{display:none}.intro-copy{font-size:14px}.tooltext{display:none}.lane>header{padding:16px}.lane>header b{font-size:14px}.lane>header span:last-child{font-size:11px}.hashes{gap:4px}.hashes button{font-size:12px}.split{grid-template-columns:1fr 1.58fr;gap:30px}.intro h1{font-size:8.45vw}}
+@media(max-width:860px){.links{display:none}.nav{justify-content:space-between;height:60px;gap:10px}.brand{font-size:19px}.brand svg{width:25px;height:25px}.tools{margin-left:auto;gap:4px}#menu{display:grid}.version{display:block;margin-left:0}.site.open .links{display:grid;position:absolute;top:100%;left:0;right:0;padding:14px 5% 20px;grid-template-columns:1fr 1fr;gap:8px;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 10px 24px #0001}.links a{font-size:15px}.split{grid-template-columns:minmax(0,1fr)}.summary{gap:13px}.summary p{max-width:48em}.art svg{max-width:410px}.art{align-self:center}.subtitle{font-size:clamp(17px,2.5vw,19px)}.intro-copy{line-height:1.75}.intro h1{margin-top:13px}.actions{margin-top:20px;gap:8px}.actions a{font-size:13px;padding:10px 12px}.metrics{padding-block:22px}.metric{padding-left:14px}.metric strong{font-size:13px}.metric small{font-size:11px}.demo-grid,.duo{gap:14px}.paper{padding:20px}.section{padding-block:55px}.ctrls{gap:8px}.lane pre{margin:16px 15px 8px;height:172px;font-size:13px}.lane>header{align-items:flex-start;flex-direction:column;gap:6px}.lane>footer{padding-inline:15px}.intro{padding-block:35px 40px}.trainnums{margin-top:18px}.bp-row{grid-template-columns:58px 1fr 62px}.bpa{margin-left:68px;margin-right:72px}.hashes button{font-size:14px}.barval{font-size:12px}}
+@media(max-width:680px){
+.wrap{width:auto;margin-inline:clamp(18px,5.5vw,32px)}.nav{height:56px}.brand{font-size:18px;gap:6px}.version{display:none}.nav .outline{font-size:12px;padding:6px 10px;min-height:33px;gap:6px}.nav .outline svg{width:14px}.intro{grid-template-columns:minmax(0,1fr);padding:32px 0 20px;gap:13px}.intro h1{font-size:clamp(56px,15.8vw,92px);margin:15px 0 10px;letter-spacing:-.051em}.subtitle{font-size:clamp(16px,4.72vw,22px)}.intro-copy{max-width:34em;margin-top:16px;font-size:14px;line-height:1.8}.actions{margin-top:18px}.actions a{padding:10px 13px}.art{justify-self:center;width:100%;height:clamp(180px,55vw,255px);margin-top:3px}.art>svg{height:100%;width:100%;max-width:none}.kicker,.date{font-size:10px}.metrics{grid-template-columns:1fr 1fr;row-gap:20px}.metric:nth-child(3){padding-left:0;border-left:0}.metric .n{font-size:clamp(30px,8.8vw,45px)}.metric strong{margin-top:2px}.metric small{font-size:11px}.metric{gap:3px}.section,.section.demo{padding-block:43px}.sec-head{margin-bottom:20px;gap:18px}.section h2{margin-top:10px;letter-spacing:-.04em}.demo-grid,.duo{grid-template-columns:minmax(0,1fr);gap:12px}.lane>header{flex-direction:row;align-items:center;padding:12px 14px}.lane>header b{font-size:14px;gap:6px}.lane pre{height:106px;margin:12px 14px 5px;line-height:1.65}.lane>footer{padding:10px 14px 13px}.demo .ctrls{width:100%;justify-content:space-between}.ctrls .segment button{padding:6px 11px}.demo .ctrls select{padding-left:9px}.caption,.tiny{font-size:12px}.toolbar{gap:10px;flex-wrap:wrap}.toolbar .subbtn{font-size:12px}.toolbar .round{width:34px;height:34px}.toolbar input{order:-1;flex:1 1 100%;height:19px}.toolbar .choice{margin-left:auto}#other{margin-right:0}.lead,.summary p,.limit p{font-size:14px}.split{gap:25px}.hashes{grid-template-columns:repeat(3,1fr);gap:6px}.hashes button{font-size:12px;grid-template-columns:1fr auto;align-items:center;padding:8px 6px}.hashes button canvas{grid-column:1/3;grid-row:2;max-width:60px;margin-block:2px}.hashes b{grid-column:1/3}.stream{gap:4px}.byte{font-size:16px}.byte small{font-size:10px}.paper{padding:16px}.connector{font-size:11px;gap:8px}.cells{gap:3px}.trainnums{grid-template-columns:1fr 1fr;gap:12px}.trainnums>div:first-child{grid-column:span 2}.trainnums b{font-size:25px}.trainnums .tiny{font-size:12px}.brow{grid-template-columns:68px 1fr 58px;gap:6px;font-size:12px}.rank .brow{grid-template-columns:89px 1fr 58px}.bpblock h3{font-size:17px}.bpa{font-size:9px}.bpblock{padding-bottom:0}.limit{grid-template-columns:1fr;gap:10px}.limit h3{font-size:17px}.heat{line-height:1.95;font-size:15px}.heat.code{font-size:12px}.graph-head{gap:12px}.subheading{margin-bottom:8px}.ctrls{gap:8px}.segment button{font-size:12px;padding-inline:10px}.segment{gap:0}.legend{gap:6px 12px}.plot{margin-inline:-6px}.endbar .brand{display:none}.trainnums .tiny{line-height:1.55}.figure{margin-top:20px}.sec-head .ctrls,.graph-head .ctrls{max-width:100%}#gpuview{padding:12px}.tablebox{padding-bottom:6px}.lane .score{font-size:11px}.sublabel{font-size:12px}.segscroll{max-width:100%;overflow-x:auto}.intro-copy br{display:none}
+}
+@media(max-width:385px){.version{display:none}.nav{gap:6px}.tools{gap:0}.brand{font-size:16px}.brand svg{width:22px}.nav .outline{padding:7px 8px}.segment button,.ctrls .segment button{font-size:12px;padding:6px 8px}.demo .ctrls select{font-size:12px}.intro-copy{font-size:13px}.actions a{font-size:12px}.metric{padding-left:9px}.metric small{font-size:10.5px}.hashes button{padding-inline:3px}.lane>header span:last-child{font-size:10px}.lane>header b{font-size:13px}.toolbar{gap:6px}.graph-head select{max-width:100%}.paper{padding:13px}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{transition:none!important}}
+ .model{white-space:nowrap}.intro-copy{text-wrap:pretty}.together{display:inline-block}.stat sup{margin-left:.12em}.delta .tiny{font-weight:400;letter-spacing:normal}.print-only{display:none}
+.bpa{position:relative;margin-right:72px;height:16px}
+.bpa span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.bpa span:first-child{left:0}.bpa span:nth-child(2){left:20%}.bpa span:nth-child(3){left:40%}.bpa span:nth-child(4){left:60%}.bpa span:nth-child(5){left:80%}.bpa span:nth-child(6){left:100%}
+@media(max-width:1110px){.intro-copy br:last-child{display:none}}
+@media(max-width:680px){.plot{margin-inline:0}.together{max-width:100%}.bpblock{container-type:inline-size}.intro h1{font-size:clamp(52px,16.2vw,92px)}}
+@media(max-width:385px){.lane>header{gap:4px}.delta{font-size:24px}.bp-row{grid-template-columns:50px 1fr 56px;gap:6px;font-size:12px}.bpa{margin-inline:56px 62px}.bp-row .barval{font-size:11px}.bpa span:nth-child(2),.bpa span:nth-child(4){display:none}.section h2{font-size:25px}}
+@page{size:A4;margin:14mm 15mm}
+@media print{
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  body{font-size:10pt}.wrap{width:100%;margin:0}
+  .site,.skip,.actions,.toolbar,#artToggle,.endbar,.ctrls,.links-row,.tip,.hr,.no-print,details,#gpuview,#nextByte,#autobyte,#machine,.segment button[aria-pressed=false]{display:none!important}
+  .print-only{display:block;margin-top:26px}.print-only .tablebox{margin:8px 0}
+  .section,.section.demo{padding-block:18px;border:0}.section-alt{background:var(--bg)}
+  .intro{grid-template-columns:1fr 1fr;padding:12px 0 30px;gap:18px}.intro h1{font-size:63px}.subtitle{font-size:18px}
+  .intro-copy{font-size:12px;margin-top:16px}.metrics{grid-template-columns:repeat(4,1fr);padding-block:20px}
+  .metric small{font-size:10px}.metric strong{font-size:12px}.metric .n{font-size:32px}
+  .art{height:auto}.art>svg{max-height:300px}.demo-grid,.duo{grid-template-columns:1fr 1fr;gap:16px}
+  .lane pre{font-size:10.5px;height:auto;max-height:214px;line-height:1.45;margin:10px 14px}.lane>header{flex-direction:row;padding:12px}
+  .lane>footer{padding:10px 14px}.lane>header b{font-size:13px}.lane>header span:last-child{font-size:10px}
+  #arch,#performance,#inference,#quality,#ablation{break-before:page}
+  #arch .summary{display:grid;grid-template-columns:1fr 1.8fr;gap:12px 20px;align-items:center}
+  #arch .stat{font-size:35px}#arch .summary h3{grid-row:2;font-size:16px}
+  #arch .summary p:first-of-type{grid-column:1;grid-row:3;font-size:11px}
+  #arch .alloc{grid-column:2;grid-row:1/3;margin:0}#arch .summary p:last-of-type{grid-column:2;grid-row:3}
+  #arch .connector{margin:10px 0}#arch .hashes button{padding-block:6px}
+  #inference{padding-top:15px}#cpuview[hidden],#cpuview{display:grid!important}
+  .lead,.summary p,.limit p{font-size:13px;line-height:1.7}.tiny,.caption,.summary .caption{font-size:11px;line-height:1.6}
+  .figure{margin-top:20px}.sec-head,.graph-head{margin-bottom:14px}
+  .split{grid-template-columns:minmax(0,1fr);gap:22px}.summary{gap:10px}
+  .stat{font-size:38px}.train-aside{gap:8px}.trainnums{margin-top:16px;padding:16px 0}
+  .bgroup{gap:6px}.barchart{gap:8px;margin-top:10px}.bgroup+.bgroup{padding-top:8px}
+  .paper{padding:15px}.bpblock{padding:8px 0}.bpblock .delta{font-size:21px}.bp-row{font-size:12px}
+  .heat{font-size:12px;line-height:1.9;margin-top:10px}.heat.code{font-size:10px;line-height:1.35}.heat .sel{outline:0}.readout{display:none}
+  #ablation .split{grid-template-columns:1fr 1.2fr}.rank .brow{grid-template-columns:83px 1fr 57px;font-size:12px}
+  .limit{grid-template-columns:1fr 3.5fr;gap:14px;padding:14px 0}.limit h3{font-size:15px}
+  .limit p{font-size:12px}.limit,.panel,.paper,.plot,.trainnums{break-inside:avoid}
+  table{font-size:11px}td,th{padding-block:6px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+<symbol id="logo" viewBox="0 0 32 32"><path fill="currentColor" fill-rule="evenodd" d="M10 2H15L13 9H20L22 2H27L25 9H31L30 14H24L22.5 20H29L28 25H21L19.5 31H14.5L16 25H9L7.5 31H2.5L4 25H0L1 20H5.5L7 14H2L3 9H8ZM11.7 14L10.2 20H17.4L18.9 14Z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.8A1 1 0 0 1 7.5 4l12 7.1a1 1 0 0 1 0 1.8L7.5 20A1 1 0 0 1 6 19Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="4" d="M8 4v16m8-16v16"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="restart" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1.1 7M4 4v6h6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2m0-16-2 2M6 18l-2 2"/></g></symbol>
+<symbol id="hamburger" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+</defs></svg>
+<a class="skip" href="#main">本文へ移動</a>
+<header class="site" id="site"><div class="wrap nav">
+<a class="brand" href="#top"><svg aria-hidden="true"><use href="#logo"/></svg>HashTrace</a><span class="version">v0.1.0</span>
+<nav class="links" id="links" aria-label="ページ内の移動"><a href="#demo">デモ</a><a href="#arch">仕組み</a><a href="#performance">性能</a><a href="#quality">予測精度</a><a href="#ablation">比較実験</a><a href="#limits">条件と限界</a></nav>
+<div class="tools"><button class="outline" id="download"><svg aria-hidden="true"><use href="#dl"/></svg>実験データ</button><button id="theme" class="round" aria-label="ダークモードに切り替え"><svg aria-hidden="true"><use href="#moon"/></svg></button><button id="menu" class="round" aria-label="目次" aria-controls="links" aria-expanded="false"><svg aria-hidden="true"><use href="#hamburger"/></svg></button></div></div></header>
+<main id="main"><div class="wrap" id="top">
+<div class="intro">
+<div><div class="meta"><div class="kicker">Research report</div><span class="mono date">2026.12.17</span></div>
+<h1>HashTrace<span>.</span></h1>
+<p class="subtitle" lang="en">Efficient Byte-Level Language Modeling<br>with Hash-Based Memory</p>
+<p class="intro-copy">記憶を表に移し、計算を減らす。<br><span class="model">HashTrace-22M</span> は6つの参照表を引き、次の1バイトを予測します。<br>幅512の Transformer-30M と速度・予測精度を比べました。</p>
+<div class="actions"><a href="#demo" class="primary" id="playDemo"><svg aria-hidden="true"><use href="#play"/></svg>速度デモを再生</a><a class="secondary" href="#arch">仕組みを見る<svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+</div>
+<figure class="art"><svg id="blueprint" role="img" aria-label="異なる長さのバイト列を使って6枚の参照表から1行ずつ読み出す様子を表した模式図" viewBox="0 0 550 420"></svg><button class="round" id="artToggle" aria-label="模式図の動きを止める"><svg aria-hidden="true"><use href="#pause"/></svg></button></figure>
+</div>
+<div class="metrics" aria-label="Transformer-30M と比べた主な結果">
+<a class="metric" href="#inference"><span class="n">10.1<i>×</i></span><strong>CPU デコード</strong><small>M5・1スレッド・既知入力</small></a>
+<a class="metric" href="#performance"><span class="n">3.26<i>×</i></span><strong>GPU 学習スループット</strong><small>NVIDIA L4・3 seed 平均</small></a>
+<a class="metric" href="#arch"><span class="n">−26.3<i>%</i></span><strong>パラメータ数</strong><small>30.3M から 22.3M へ</small></a>
+<a class="metric" href="#quality"><span class="n">−1.92<i>%</i></span><strong>未出 BPB</strong><small>検証13文書・3 seed 平均</small></a>
+</div>
+<section class="section demo" id="demo">
+<div class="sec-head"><div><div class="kicker">01 &nbsp; / &nbsp; Demo</div><h2>生成速度を比べる</h2></div>
+<div class="ctrls"><div class="segment" id="lang" role="group" aria-label="デモの言語"><button data-v="ja" aria-pressed="true">日本語</button><button data-v="en">英語</button><button data-v="code">コード</button></div>
+<label class="choice"><select id="context" aria-label="計測時の文脈長"><option value="256">文脈 256 B</option><option value="1024">文脈 1,024 B</option><option value="2592" selected>文脈 2,592 B</option></select></label></div></div>
+<div class="demo-grid" id="race"></div>
+<div class="toolbar">
+<button id="toggle" class="round play" aria-label="再生"><svg><use href="#play"/></svg></button>
+<button id="again" class="round" aria-label="最初から再生"><svg><use href="#restart"/></svg></button>
+<input type="range" aria-label="再生位置" id="seek" min="0" max="1000" step="1" value="0">
+<span id="elapsed" class="tooltext"></span>
+<label class="choice"><select aria-label="再生速度" id="pace"><option value="1">実速度</option><option selected value="10">1/10 速</option><option value="20">1/20 速</option></select></label>
+<button class="subbtn icon" id="other">別の例へ <span aria-hidden="true">↗</span></button>
+</div>
+<p class="caption">網かけが共通の書き出しです。両モデルが生成した320バイトのうち、末尾で途切れた文字は表示していません。Mac の CPU で測った1バイトあたりの処理時間の中央値を使って再生します。<br>文脈長を変えると再生の速さが変わります。出力例は固定で、事実の正確さや文章の質を示すものではありません。</p>
+</section></div>
+
+<section class="section section-alt" id="arch"><div class="wrap">
+<div class="kicker">02 &nbsp; / &nbsp; Architecture</div><h2>記憶を、6つの参照表に。</h2>
+<p class="lead">両モデルとも、直前までの入力から続きを予測する decoder-only Transformer です。HashTrace は短い並びを学習可能な表に覚えさせ、毎回動かす層の幅を 512 から 192 に縮めました。</p>
+<div class="split figure"><div class="summary">
+<div class="stat">84.6<sup>%</sup></div>
+<h3>パラメータのうち<br>参照表が占める割合</h3>
+<p>各表は 131,072 行 × 24 次元。予測のたびに各表から1行ずつ取り出します。6本のベクトルをつなげて192次元に変換し、直前のバイトの埋め込みに足します。</p>
+<div class="alloc">
+<div><div class="between"><span>Transformer-30M</span><b>30.30M</b></div><div class="strip"><span class="fill" style="width:100%"></span></div></div>
+<div><div class="between"><span>HashTrace-22M</span><b>22.32M</b></div><div class="strip"><span class="fill" style="width:11.37%"></span><span style="width:62.30%"></span></div></div>
+<div class="legend"><span><i class="other" style="background:var(--dots)"></i>表以外 3.44M</span><span><i></i>参照表 18.87M</span></div></div>
+<p class="caption">7層は最大192バイトのブロック内を参照し、層によって境界を96バイトずらします。4層目と8層目は履歴全体を参照します。比較対象は全10層が全履歴を参照します。</p>
+</div>
+<div class="paper">
+<div class="between"><span class="figlabel">Byte trace</span><div class="flex"><button id="nextByte" class="icon subbtn">1バイト進む <span aria-hidden="true">→</span></button><button id="autobyte" class="outline">自動再生</button></div></div>
+<div id="bytes" class="stream" aria-label="直前8バイトと16進表記"></div>
+<div class="connector">末尾 2・3・4・5・6・8 バイトをハッシュ</div>
+<div id="lookups" class="hashes" role="group" aria-label="表を選ぶ"></div>
+<div id="lookupdesc" class="tiny" style="margin-top:12px;text-align:center"></div>
+<div class="connector">6 × 24 次元 → 192 次元 ＋ 直前の埋め込み</div>
+<div class="cells" id="layers" aria-label="9層の参照範囲"></div>
+<div class="between" style="margin-top:10px"><div class="legend"><span><i></i>全履歴</span><span><i class="other"></i>ブロック内</span></div><span class="tiny">次の1バイトの確率へ</span></div>
+<p class="caption">表を選ぶと、対応するバイトを青く表示します。行番号は実際の計算式で求めた0始まりの値です。青い点は選んだ行を含む1,024行のまとまりを示します。</p>
+</div></div>
+</div></section>
+<section class="section" id="performance"><div class="wrap">
+<div class="kicker">03 &nbsp; / &nbsp; Performance</div><h2>同じ予測精度に、<wbr><span class="together">約15分で到達。</span></h2>
+<p class="lead">同じ NVIDIA L4 で両モデルを学習しました。Transformer-30M が3億バイトの学習で達した未出 BPB に、HashTrace-22M は約28%の時間で到達しました。</p>
+<div class="split figure"><div class="train-aside">
+<h3>目標 BPB までの時間</h3><p class="caption">各 seed で比較対象の最終値を目標に設定。評価点の間を直線で補間し、3回分を平均しました。</p>
+<div class="timebar" id="timebar"></div>
+<div class="stat" id="saving"></div><p class="tiny">目標までに短縮した平均学習時間</p>
+</div>
+<div style="min-width:0">
+<div class="graph-head"><div class="legend"><span><i></i>HashTrace-22M</span><span><i class="other"></i>Transformer-30M</span></div>
+<div class="segment" role="group" id="xaxis" aria-label="学習曲線の横軸"><button data-v="time" aria-pressed="true">時間</button><button data-v="data">バイト数</button></div></div>
+<div class="plot" id="training"><div id="trainlines"></div><div class="tip" hidden id="hover"></div></div>
+<div class="caption chart-note" id="chartNote">太線は3 seed の平均、細線は各 seed、破線は比較対象の最終 BPB の平均。各点は約2,500万バイトごとの評価です。図の上で位置を選ぶか、左右キーで値を確認できます。</div>
+</div></div>
+<div class="trainnums" id="trStats"></div>
+<details><summary>学習条件と seed ごとの測定値</summary>
+<p>両方とも L4 1枚、BF16、評価時間を除く。HashTrace は Muon ＋ AdamW、長さ 1,536、バッチ 8、CUDA Graph。Transformer は AdamW、長さ 3,456、バッチ 16 を8ずつに分けて勾配を累積し、試走で最速の torch.compile を使用しました。速度には学習方法と実装の違いが含まれます。</p>
+<div class="tablebox" id="trTable"></div>
+<p class="caption">スループットは最初の200更新を除きます。VRAM は PyTorch のピーク確保量と予約量です。評価時のピーク確保量はそれぞれ 0.44 GiB と 0.59 GiB でした。</p>
+<h4>目標を変えた場合の到達時間</h4><div class="tablebox" id="targets"></div>
+<p class="caption">3億バイトの学習計画の途中で到達した時間です。時間を短縮した別の学習計画での結果は未測定です。</p>
+<h4>同じ L4 で学習し直したモデルの未出 BPB</h4><div class="tablebox" id="trFinal"></div>
+<p class="caption">Transformer の seed 7 は元の初期化に合わせて再実行した値です。初回の初期化が異なる結果は除外しました。3 seed とも A100 版との差は 0.0011 以内です。L4 で再学習した HashTrace は、後述の T4 版より BPB が 0.001〜0.009 低くなっています。</p>
+</details>
+<details><summary>学習曲線の全12点を見る</summary><div class="tablebox" id="allPoints"></div></details>
+<hr class="hr">
+<div class="graph-head" id="inference"><h3>推論速度は、機種と文脈でどう変わるか</h3>
+<div class="segment" id="machine" role="group" aria-label="機種別の速度比較"><button data-v="cpu" aria-pressed="true">M5 CPU</button><button data-v="M5">M5 GPU</button><button data-v="T4">T4 GPU</button></div></div>
+<div id="cpuview" class="split">
+<div class="summary"><span class="stat">10.08<sup> ×</sup></span><h3>CPU の逐次処理</h3><p>Mac の1スレッドで、決まった続き270バイトを1バイトずつ両モデルに渡しました。132組すべてで目標の6倍を超え、最も低い1回でも8.53倍でした。</p>
+<p class="caption">両方とも C++、FP32、seed 7。交互に計測し、各組で「Transformer の時間 ÷ HashTrace の時間」を求めて幾何平均しました。接頭辞の準備とサンプリングは含みません。</p></div>
+<div><div class="legend"><span><i></i>時間比の幾何平均</span><span>細い横線は95%区間</span><span>縦線は6倍</span></div><div class="barchart" id="cpuplot"></div></div>
+</div>
+<div class="paper" hidden id="gpuview"><div class="split"><div class="summary"><h3 id="gheading"></h3><p id="gdescription"></p><p class="caption" id="gnote"></p></div><div><div class="segment" id="stage" role="group" aria-label="処理段階"><button data-v="prefill">Prefill</button><button data-v="decode" aria-pressed="true">Decode</button><button data-v="teacher">既知入力</button></div>
+<div class="barchart" id="gpuplot"></div><div class="tiny" id="gunit" style="margin-top:12px"></div></div></div>
+<div id="gpuTable" class="tablebox" style="margin-top:20px"></div>
+<p class="caption">FP16、KV キャッシュ使用。Prefill は入力全体から最初の予測まで、Decode は自身の予測を渡す128回の逐次生成です。既知入力では両方に同じバイトを渡します。並列の B/s は全リクエストの合計です。GPU の速度は追加の測定結果です。</p></div>
+<div class="print-only"><h3>GPU の推論速度</h3><div class="tablebox" id="printGPU"></div><p class="caption">M5 は両モデルとも学習済み。T4 は比較相手に未学習の重みを使った参考値で、入力は疑似乱数列です。Prefill は入力の処理、Decode は予測を次の入力に使う128回の逐次生成です。各値は同じ条件で測った時間比の幾何平均です。</p></div>
+<details><summary>CPU の9区間と連続処理のレイテンシ</summary><div id="cpuTable" class="tablebox"></div>
+<p class="caption">処理時間は1バイトの中央値。PyTorch 実装との照合で、最上位バイトの相違は0件、対数確率の最大誤差は 6.5 × 10⁻⁵ 未満でした。</p>
+<h4>3,456 バイトの連続処理</h4><div id="latTable" class="tablebox"></div><p class="caption">3文書の先頭から途切れずに処理した1バイトあたりの時間を、中央値・95・99パーセンタイルの順に µs で示します。補正 B は両方に同じ後処理を加えたものです。</p></details>
+</div></section>
+<section class="section section-alt" id="quality"><div class="wrap">
+<div class="kicker">04 &nbsp; / &nbsp; Prediction quality</div><h2>初めて見る並びを、<wbr><span class="together">どこまで予測できたか。</span></h2>
+<p class="lead">BPB は、正解のバイトを表現するのに必要なビット数の平均です。低いほど、実際の続きに高い確率を割り当てています。学習データと64バイト以上一致する範囲を除いたところ、3つの初期値すべてで HashTrace の BPB が低くなりました。</p>
+<div class="paper figure"><div class="graph-head"><h3>未出位置の BPB</h3><label class="choice"><select id="criterion" aria-label="BPBの集計条件"><option value="raw">補正なし</option><option value="strict">17 B の一致も除外</option><option value="post">両方に補正 B</option></select></label></div>
+<div class="legend"><span><i></i>HashTrace-22M</span><span><i class="other"></i>Transformer-30M</span><span>差が負なら HashTrace が優位</span></div>
+<div class="duo" id="bp" aria-live="polite"></div>
+<p id="bpNote" class="caption"></p>
+<details><summary>初期値別の BPB・95%区間・文書数</summary><div id="bpTable" class="tablebox"></div></details>
+<details><summary>日本語・英語・コード別の結果（補正なし）</summary><div id="catTable" class="tablebox"></div><p class="caption">seed 17 のコードでは、検証・新規どちらも Transformer のほうが約0.003低い結果でした。</p></details>
+</div>
+<div class="paper figure" id="reading">
+<div class="graph-head"><h3>同じ文章の、どの文字で差がついたか</h3><div id="passage" role="group" aria-label="文章の種類" class="segment"><button data-v="ja" aria-pressed="true">日本語</button><button data-v="en">英語</button><button data-v="code">コード</button></div></div>
+<div class="heat-values" id="heatBP"></div><div id="heat" tabindex="0" role="group" class="heat" aria-label="文字ごとの予測差。左右キーで移動"></div><div class="readout" id="charScore" aria-live="polite"></div>
+<p class="caption">青は HashTrace、橙は Transformer がより正確に予測した文字です。4ビットの差で最も濃くなります。文字に触れるか、左右キーで確認できます。この3つの短文は説明用に書いた例で、成績の集計には含めていません。</p>
+</div></div></section>
+<section class="section" id="ablation"><div class="wrap"><div class="kicker">05 &nbsp; / &nbsp; Ablation</div><h2>参照表を外すと、<wbr><span class="together">どうなるか。</span></h2>
+<div class="split figure"><div class="summary">
+<p>開発用の15文書で7構成を比べました。幅を192にした9層のモデルに表を加えると、未出 BPB が <b>1.2243 から 1.1455</b> になりました。</p>
+<p>次に、表の容量を保ったまま行数を4倍にし、1行の幅を96から24に縮めました。BPB はさらに <b class="ht">1.1248</b> に下がりました。この構成が HashTrace-22M です。</p>
+<p class="caption">行数と幅を同時に変えたため、どちらが改善に寄与したかは切り分けられていません。</p>
+</div><div><div class="between"><b>開発用の未出 BPB</b><span class="tiny">seed 7 ・ 短いほど良い</span></div><div id="devplot" class="barchart rank"></div><p class="caption">横軸の範囲は 1.10 から 1.24。青は採用した構成です。</p></div></div>
+<details><summary>7構成の違いとモデル選択の基準</summary><div class="tablebox" id="devTable"></div><p>seed 7 の開発用未出 BPB が最小の構成を選び、差が 0.003 未満なら速度と単純さを優先する規則です。次点との差は0.016。採用した構成の開発用 BPB は seed 17 で1.1267、seed 27 で1.1198でした。</p></details>
+</div></section>
+<section class="section" id="limits"><div class="wrap"><div class="kicker">06 &nbsp; / &nbsp; Method &amp; limitations</div><h2>測定条件と、結果の限界</h2>
+<div class="limits figure">
+<div class="limit"><h3>比較したモデル</h3><p>HashTrace-22M（実験名 flat4x）は 22,318,509 パラメータ。基準の Transformer-30M（Byte1-30M）は、全層で全履歴に注意を向ける幅512の密な Transformer で、30,295,568 パラメータです。この結果が別の規模や他の言語モデルにも当てはまるかは未確認です。</p></div>
+<div class="limit"><h3>データの分け方</h3><p>日本語版 Wikipedia、英語の enwik8、Python 標準ライブラリから、両モデルは各3億バイトを学習しました。HashTrace は開発用15文書を学習から外しました。検証13文書は過去の探索でも使っていたため、最終候補を決めてから同じ出典の別の18文書で再確認しました。未知分野での評価は行っていません。</p></div>
+<div class="limit"><h3>学習と推論の区別</h3><p>予測精度の主比較では、HashTrace は T4・FP16、Transformer は A100・BF16 で学習した重みです。学習効率の節では両者を L4・BF16 で学習し直しました。学習法や実装が異なるため、差のすべてをアーキテクチャ単独の効果とはみなせません。CPU の約10倍という値は Mac の1スレッドでの既知入力の測定です。</p></div>
+<div class="limit"><h3>判定と不確かさ</h3><p>各分野の中で同じ文書をペアにして20,000回再抽出し、差の95%区間の上端が0未満なら改善と判定しました。区間は文書の選び方による変動を表し、学習のばらつきは含みません。初期値を7、17、27に変え、方向が揃うかを確認しました。</p></div>
+<div class="limit"><h3>デモと生成品質</h3><p>速度の再生は seed 7 の両モデルが同じ乱数列と温度0.8で生成した保存済みの出力です。モデルをブラウザで実行する機能はありません。生成文には不自然な箇所や誤りが含まれます。BPB で測ったのは次のバイトの予測精度であり、事実性や推論能力は評価していません。</p></div>
+</div>
+<div class="links-row"><button class="primary" id="save"><svg aria-hidden="true"><use href="#dl"/></svg>実験データを保存（JSON）</button><button class="secondary" id="print">印刷 / PDF</button></div>
+</div></section></main>
+<footer class="endbar"><div class="wrap between"><span class="brand"><svg aria-hidden="true"><use href="#logo"/></svg>HashTrace</span><span class="tiny">v0.1.0 &nbsp; · &nbsp; 2026.12.17</span><a href="#top">先頭へ ↑</a></div></footer>
+<script type="application/json" id="dataset">{"official":{"raw":[{"seed":7,"f":1.17526,"b":1.196206,"d":-0.020945,"lo":-0.02552,"hi":-0.01583,"w":12,"n":879699},{"seed":17,"f":1.179843,"b":1.196882,"d":-0.01704,"lo":-0.02122,"hi":-0.01184,"w":11,"n":879699},{"seed":27,"f":1.170083,"b":1.201221,"d":-0.031138,"lo":-0.03567,"hi":-0.02588,"w":13,"n":879699},{"seed":"mean","f":1.175062,"b":1.198103,"d":-0.023041,"lo":-0.02705,"hi":-0.01818,"w":13,"n":879699}],"strict":[{"seed":7,"f":1.404458,"b":1.422529,"d":-0.018071,"lo":-0.02352,"hi":-0.01216,"w":12,"n":616384},{"seed":17,"f":1.41044,"b":1.42255,"d":-0.01211,"lo":-0.01728,"hi":-0.00606,"w":10,"n":616384},{"seed":27,"f":1.398772,"b":1.427363,"d":-0.028591,"lo":-0.03318,"hi":-0.02323,"w":13,"n":616384},{"seed":"mean","f":1.404557,"b":1.424147,"d":-0.01959,"lo":-0.02421,"hi":-0.01427,"w":12,"n":616384}],"post":[{"seed":7,"f":1.170458,"b":1.188545,"d":-0.018087,"lo":-0.02179,"hi":-0.01384,"w":12,"n":879699},{"seed":17,"f":1.174669,"b":1.190434,"d":-0.015764,"lo":-0.01954,"hi":-0.01102,"w":10,"n":879699},{"seed":27,"f":1.166253,"b":1.193897,"d":-0.027643,"lo":-0.03119,"hi":-0.0235,"w":13,"n":879699},{"seed":"mean","f":1.17046,"b":1.190958,"d":-0.020498,"lo":-0.02371,"hi":-0.01644,"w":13,"n":879699}],"cats":{"7":{"code":[0.8635,0.8727],"ja":[1.2828,1.3137],"en":[1.3656,1.3881]},"17":{"code":[0.8729,0.8697],"ja":[1.2879,1.3103],"en":[1.3651,1.3961]},"27":{"code":[0.856,0.878],"ja":[1.2784,1.3043],"en":[1.3618,1.4066]}}},"fresh":{"raw":[{"seed":7,"f":1.110733,"b":1.128935,"d":-0.018202,"lo":-0.02248,"hi":-0.01396,"w":15,"n":639256},{"seed":17,"f":1.114452,"b":1.129269,"d":-0.014817,"lo":-0.01868,"hi":-0.01091,"w":16,"n":639256},{"seed":27,"f":1.10591,"b":1.133498,"d":-0.027588,"lo":-0.03131,"hi":-0.02377,"w":18,"n":639256},{"seed":"mean","f":1.110365,"b":1.130567,"d":-0.020202,"lo":-0.02378,"hi":-0.01654,"w":17,"n":639256}],"strict":[{"seed":7,"f":1.339993,"b":1.355122,"d":-0.015129,"lo":-0.02038,"hi":-0.00983,"w":14,"n":437841},{"seed":17,"f":1.34423,"b":1.353888,"d":-0.009657,"lo":-0.01456,"hi":-0.00498,"w":14,"n":437841},{"seed":27,"f":1.334704,"b":1.359803,"d":-0.025099,"lo":-0.02967,"hi":-0.02062,"w":18,"n":437841},{"seed":"mean","f":1.339642,"b":1.356271,"d":-0.016628,"lo":-0.02103,"hi":-0.0123,"w":16,"n":437841}],"post":[{"seed":7,"f":1.106811,"b":1.121935,"d":-0.015124,"lo":-0.01908,"hi":-0.01117,"w":15,"n":639256},{"seed":17,"f":1.109483,"b":1.122827,"d":-0.013344,"lo":-0.0173,"hi":-0.0094,"w":13,"n":639256},{"seed":27,"f":1.102647,"b":1.126235,"d":-0.023587,"lo":-0.02693,"hi":-0.0202,"w":18,"n":639256},{"seed":"mean","f":1.106314,"b":1.123666,"d":-0.017352,"lo":-0.02088,"hi":-0.01381,"w":16,"n":639256}],"cats":{"7":{"code":[0.8177,0.8223],"ja":[1.2435,1.2778],"en":[1.2612,1.2771]},"17":{"code":[0.8257,0.8229],"ja":[1.2484,1.275],"en":[1.2598,1.2801]},"27":{"code":[0.812,0.8348],"ja":[1.2397,1.2654],"en":[1.2562,1.29]}}},"speed":{"rows":[{"ctx":256,"cat":"code","g":12.2082,"lo":11.2538,"hi":13.141,"mn":10.2022,"ub":1927,"uf":150,"reps":7,"err":3.62396240234375e-05,"mism":0},{"ctx":256,"cat":"ja","g":11.9004,"lo":10.7279,"hi":13.0845,"mn":9.4051,"ub":2283,"uf":179,"reps":7,"err":5.14984130859375e-05,"mism":0},{"ctx":256,"cat":"en","g":11.7776,"lo":10.9485,"hi":12.6141,"mn":9.991,"ub":2248,"uf":210,"reps":7,"err":4.9591064453125e-05,"mism":0},{"ctx":1024,"cat":"code","g":10.5014,"lo":10.2282,"hi":10.7714,"mn":10.0084,"ub":2493,"uf":233,"reps":7,"err":4.57763671875e-05,"mism":0},{"ctx":1024,"cat":"ja","g":10.0727,"lo":9.6457,"hi":10.4945,"mn":9.081,"ub":2456,"uf":239,"reps":7,"err":5.14984130859375e-05,"mism":0},{"ctx":1024,"cat":"en","g":10.1792,"lo":10.0996,"hi":10.2905,"mn":10.0342,"ub":2585,"uf":255,"reps":7,"err":4.9591064453125e-05,"mism":0},{"ctx":2592,"cat":"code","g":9.5475,"lo":9.3553,"hi":9.7618,"mn":8.5269,"ub":3844,"uf":400,"reps":30,"err":6.4849853515625e-05,"mism":0},{"ctx":2592,"cat":"ja","g":9.6795,"lo":9.4338,"hi":10.003,"mn":8.7862,"ub":3520,"uf":373,"reps":30,"err":5.14984130859375e-05,"mism":0},{"ctx":2592,"cat":"en","g":9.6994,"lo":9.561,"hi":9.8647,"mn":9.3,"ub":3764,"uf":391,"reps":30,"err":4.9591064453125e-05,"mism":0}],"min_round":8.53,"n_under":0,"n":132,"threads":1,"hw":"arm64"},"latency":[{"tag":"plain","cat":"code","ratio":10.26,"f":[325,454,575],"b":[3094,4581,5257]},{"tag":"plain","cat":"ja","ratio":9.85,"f":[327,453,598],"b":[2965,4198,4735]},{"tag":"plain","cat":"en","ratio":10.05,"f":[322,435,573],"b":[3043,4197,4604]},{"tag":"both","cat":"code","ratio":9.59,"f":[350,506,684],"b":[3291,4409,4835]},{"tag":"both","cat":"ja","ratio":9.21,"f":[342,582,800],"b":[3134,4365,4838]},{"tag":"both","cat":"en","ratio":9.06,"f":[354,532,748],"b":[3041,4427,5496]}],"dev":[{"key":"cu_flat4x","label":"flat4x","seed":7,"bpb":1.124781,"params":22318509},{"key":"cu_flat4x17","label":"flat4x","seed":17,"bpb":1.126699,"params":22318509},{"key":"cu_flat4x27","label":"flat4x","seed":27,"bpb":1.119801,"params":22318509},{"key":"three","label":"three（Mac）","seed":7,"bpb":1.140728,"params":26464713},{"key":"cu_three4x","label":"three4x","seed":7,"bpb":1.143028,"params":26381769},{"key":"cu_flat","label":"flat","seed":7,"bpb":1.145499,"params":22401453},{"key":"cu_three","label":"three","seed":7,"bpb":1.146772,"params":26464713},{"key":"cu_four","label":"four","seed":7,"bpb":1.154172,"params":29143500},{"key":"cu_flatplain","label":"flatplain","seed":7,"bpb":1.224347,"params":3416493}],"demo":{"passages":{"ja":{"bytes":482,"bpb":{"flat4x":1.4242,"Byte1-30M":1.4634},"chars":[["灯",15.692,19.239],["台",4.127,6.424],["\n",4.104,7.76],["\n",1.611,1.159],["灯",6.157,4.114],["台",0.109,0.538],["（",3.664,1.368],["と",6.034,4.898],["う",1.675,0.98],["だ",5.333,6.229],["い",0.399,0.905],["）",0.462,1.453],["は",3.077,0.47],["、",0.384,0.083],["夜",11.948,14.419],["間",1.644,2.299],["や",8.374,7.068],["悪",11.656,12.032],["天",6.365,5.809],["候",0.602,2.224],["の",1.741,1.957],["と",9.85,8.614],["き",1.466,1.431],["に",1.576,0.966],["船",12.527,14.719],["の",3.598,4.338],["位",9.156,8.972],["置",0.124,0.282],["を",3.01,2.396],["知",9.32,6.783],["ら",2.651,1.548],["せ",2.033,2.865],["る",1.293,0.836],["た",3.723,4.265],["め",0.022,0.023],["に",1.269,0.498],["、",2.366,2.767],["岬",17.197,17.756],["や",5.543,7.049],["島",9.4,7.726],["、",3.95,4.737],["港",12.717,10.999],["の",2.292,4.353],["入",10.164,9.935],["口",4.338,3.317],["な",4.258,3.789],["ど",0.095,0.04],["に",3.027,3.258],["建",9.086,10.179],["て",1.663,0.968],["ら",0.296,0.156],["れ",0.002,0.004],["る",2.385,1.686],["塔",14.965,13.491],["で",2.962,3.347],["あ",0.583,1.231],["る",0.323,0.316],["。",0.279,0.233],["灯",6.604,6.109],["台",0.347,0.655],["ご",11.307,12.509],["と",0.131,0.146],["に",0.673,0.965],["光",12.106,12.487],["り",6.236,6.523],["方",10.485,10.903],["の",3.268,3.642],["周",9.747,8.414],["期",5.444,5.012],["や",6.443,5.275],["色",8.714,9.328],["が",6.923,6.574],["決",6.919,10.428],["め",3.724,2.934],["ら",1.251,0.421],["れ",0.003,0.001],["て",1.675,1.454],["お",2.821,2.958],["り",0.042,0.103],["、",0.034,0.049],["船",6.622,6.731],["乗",8.475,11.79],["り",0.69,3.408],["は",3.75,4.26],["そ",5.988,5.15],["れ",1.776,1.546],["を",2.384,1.934],["見",4.885,5.775],["て",2.754,2.838],["、",3.691,3.055],["ど",8.0,8.879],["の",2.166,1.823],["灯",5.514,5.47],["台",0.247,0.167],["の",3.222,3.997],["光",7.145,8.742],["か",6.978,7.464],["を",5.353,7.434],["見",3.509,4.495],["分",7.416,7.326],["け",0.299,0.223],["る",1.055,1.411],["こ",2.385,2.328],["と",0.003,0.003],["が",1.361,1.813],["で",0.551,0.726],["き",0.005,0.002],["る",0.36,0.28],["。",0.389,0.32],["か",8.165,8.288],["つ",0.636,0.435],["て",0.032,0.146],["は",1.633,1.05],["灯",4.403,4.451],["台",0.065,0.143],["守",14.82,16.625],["が",5.019,4.421],["常",11.298,9.639],["駐",8.111,8.408],["し",1.642,2.756],["て",0.928,0.96],["油",14.785,13.043],["を",3.262,5.101],["燃",11.784,9.875],["や",1.126,1.938],["し",1.272,1.036],["、",2.201,3.086],["毎",10.163,11.158],["日",2.892,4.019],["レ",13.472,14.209],["ン",3.966,5.119],["ズ",4.886,4.969],["を",3.3,2.905],["磨",11.345,12.581],["い",1.35,1.352],["て",0.983,0.447],["い",1.745,2.595],["た",1.894,2.251],["が",3.761,3.242],["、",0.18,0.221],["現",7.891,7.578],["在",0.912,0.523],["で",3.08,3.202],["は",0.601,0.501],["ほ",8.243,6.98],["と",1.008,0.653],["ん",0.029,0.043],["ど",0.005,0.026],["の",2.689,1.964],["灯",3.297,3.527],["台",0.066,0.053],["が",3.277,3.12],["自",7.845,8.449],["動",6.201,6.943],["で",4.156,3.401],["点",13.385,10.993],["灯",2.688,2.331],["し",1.019,1.809],["て",0.54,0.581],["い",0.323,0.654],["る",0.848,1.119],["。",0.692,0.855]]},"en":{"bytes":397,"bpb":{"flat4x":1.7424,"Byte1-30M":1.8587},"chars":[["A",8.739,8.773],[" ",4.333,4.217],["'",8.0,7.831],["'",0.792,1.03],["'",1.91,3.052],["l",6.735,8.498],["i",1.811,1.756],["g",3.287,3.099],["h",0.434,0.649],["t",0.062,0.005],["h",3.98,5.919],["o",1.13,1.541],["u",0.263,0.776],["s",0.04,0.443],["e",0.016,0.209],["'",0.436,0.43],["'",0.001,0.003],["'",0.002,0.004],[" ",1.263,1.019],["i",2.427,2.752],["s",0.279,0.445],[" ",0.011,0.013],["a",1.076,1.21],[" ",0.38,0.425],["[",2.291,2.147],["[",0.004,0.007],["t",4.27,4.757],["o",2.648,3.144],["w",4.652,4.545],["e",4.365,3.013],["r",0.176,0.209],["]",0.216,0.801],["]",0.0,0.0],[" ",0.273,0.353],["b",5.236,4.21],["u",2.884,3.574],["i",2.733,2.483],["l",0.001,0.0],["t",0.139,0.93],[" ",0.108,0.133],["t",4.821,3.946],["o",0.273,0.437],[" ",0.277,0.24],["g",6.025,5.681],["u",4.715,5.612],["i",1.206,1.476],["d",0.404,0.36],["e",0.01,0.041],[" ",0.061,0.146],["[",3.526,4.408],["[",0.005,0.012],["s",3.242,3.852],["h",3.696,4.067],["i",2.782,2.195],["p",0.843,1.303],["]",1.819,1.331],["]",0.0,0.0],["s",0.339,2.675],[" ",0.515,0.538],["a",2.529,2.172],["t",4.106,4.232],[" ",0.124,0.06],["n",6.889,7.148],["i",1.553,2.045],["g",0.016,0.07],["h",0.002,0.008],["t",0.0,0.001],[" ",1.63,1.839],["a",1.818,2.245],["n",0.575,0.422],["d",0.007,0.04],[" ",0.008,0.015],["i",3.539,4.436],["n",1.58,1.13],[" ",1.507,1.243],["b",5.959,6.253],["a",2.076,3.134],["d",5.17,3.694],[" ",0.309,0.483],["w",4.904,4.766],["e",2.466,3.804],["a",1.165,2.249],["t",2.289,2.935],["h",0.015,0.002],["e",0.009,0.077],["r",0.004,0.001],[".",1.63,1.726],[" ",0.364,0.622],["M",5.589,5.677],["o",1.269,1.338],["s",1.03,1.017],["t",0.019,0.006],[" ",0.007,0.008],["l",5.078,5.248],["i",0.079,0.49],["g",0.506,0.49],["h",0.001,0.0],["t",0.001,0.0],["h",0.401,0.242],["o",0.028,0.003],["u",0.004,0.004],["s",0.002,0.004],["e",0.002,0.013],["s",0.411,0.272],[" ",0.03,0.047],["s",4.798,4.253],["t",2.7,3.245],["a",1.269,1.605],["n",3.247,3.153],["d",0.014,0.01],[" ",0.099,0.109],["o",3.497,3.517],["n",1.976,1.209],[" ",0.53,0.213],["h",4.974,5.461],["e",4.954,3.176],["a",1.244,1.3],["d",1.576,3.811],["l",4.322,4.462],["a",8.881,6.166],["n",0.028,0.113],["d",0.011,0.02],["s",0.474,1.575],[",",3.026,3.361],[" ",0.001,0.002],["i",4.567,3.318],["s",6.566,5.343],["l",6.466,9.076],["a",0.071,0.865],["n",0.039,0.26],["d",0.002,0.0],["s",0.17,0.473],[" ",0.965,0.358],["o",3.826,3.726],["r",0.878,3.096],[" ",0.051,0.056],["h",5.313,4.476],["a",2.087,2.857],["r",1.91,1.878],["b",4.324,3.526],["o",0.071,0.051],["u",0.956,0.465],["r",0.001,0.005],[" ",4.28,5.085],["w",3.996,4.387],["a",3.597,3.404],["l",3.833,4.367],["l",0.758,0.939],["s",0.043,0.254],[",",2.757,1.959],[" ",0.001,0.002],["a",2.054,1.995],["n",0.718,0.582],["d",0.014,0.03],[" ",0.006,0.009],["e",5.655,5.298],["a",2.943,2.774],["c",1.481,0.986],["h",0.004,0.001],[" ",0.01,0.03],["o",2.452,2.426],["n",3.575,3.862],["e",0.293,0.496],[" ",0.127,0.216],["s",3.466,3.907],["h",1.031,1.8],["o",0.97,1.832],["w",2.348,3.078],["s",0.296,0.722],[" ",0.046,0.209],["a",2.959,2.385],[" ",0.834,0.786],["l",4.173,3.952],["i",0.789,1.388],["g",0.088,0.164],["h",0.001,0.002],["t",0.0,0.0],[" ",2.613,3.213],["w",4.172,4.698],["i",2.015,1.611],["t",2.513,0.46],["h",0.059,0.016],[" ",0.279,0.352],["i",4.551,4.774],["t",0.958,1.011],["s",0.636,1.337],[" ",0.08,0.076],["o",3.473,3.63],["w",0.305,0.8],["n",0.02,0.008],[" ",0.226,0.198],["p",3.802,4.432],["a",2.27,2.586],["t",3.234,3.155],["t",1.603,1.749],["e",0.014,0.005],["r",0.007,0.002],["n",0.007,0.002],[" ",1.634,1.404],["o",2.306,2.579],["f",0.477,1.978],[" ",0.012,0.063],["f",4.645,6.068],["l",3.221,3.858],["a",2.1,2.04],["s",3.276,3.803],["h",0.049,0.066],["e",3.941,2.772],["s",0.145,0.322],[",",3.479,2.889],[" ",0.001,0.002],["s",3.681,3.842],["o",2.081,2.205],[" ",0.752,0.702],["t",1.554,1.512],["h",0.075,0.07],["a",0.753,1.161],["t",0.003,0.002],[" ",0.008,0.02],["s",3.707,4.217],["a",6.104,4.433],["i",2.764,3.601],["l",1.871,3.592],["o",1.349,3.37],["r",0.004,0.052],["s",0.187,0.352],[" ",0.022,0.059],["c",3.589,3.178],["a",0.943,1.048],["n",0.409,0.141],[" ",0.185,0.289],["t",4.605,5.425],["e",3.298,3.711],["l",1.217,1.985],["l",0.116,0.281],[" ",0.08,0.053],["w",3.538,5.015],["h",1.456,0.953],["i",2.065,2.945],["c",1.834,1.424],["h",0.008,0.001],[" ",0.011,0.032],["l",5.276,5.987],["i",0.552,1.177],["g",0.063,0.226],["h",0.001,0.0],["t",0.0,0.0],[" ",0.868,2.634],["t",4.307,2.828],["h",1.153,1.338],["e",1.152,0.342],["y",2.935,4.631],[" ",0.006,0.014],["a",2.235,2.691],["r",0.197,0.4],["e",0.014,0.011],[" ",0.089,0.047],["l",4.886,4.742],["o",2.347,2.269],["o",2.694,4.158],["k",0.882,0.575],["i",0.187,1.023],["n",0.002,0.0],["g",0.002,0.0],[" ",0.155,0.389],["a",2.431,2.254],["t",0.16,0.584],[".",4.229,6.838],[" ",0.367,0.802],["B",5.743,5.411],["e",2.332,2.305],["f",2.078,3.012],["o",0.004,0.006],["r",0.009,0.013],["e",0.004,0.0],[" ",0.02,0.047],["e",5.582,4.792],["l",4.362,5.407],["e",0.955,1.622],["c",0.452,2.219],["t",0.0,0.0],["r",1.361,0.22],["i",1.745,1.096],["c",0.025,0.009],[" ",1.919,1.363],["l",3.999,4.89],["a",2.905,2.968],["m",7.293,7.334],["p",0.595,1.183],["s",1.104,0.688],[",",1.16,1.276],[" ",0.001,0.001],["k",9.474,10.774],["e",3.842,2.719],["e",1.564,0.164],["p",0.045,0.069],["e",4.973,5.295],["r",0.015,0.052],["s",0.127,0.389],[" ",0.062,0.129],["b",5.585,5.83],["u",3.403,3.989],["r",6.386,4.324],["n",1.909,0.415],["e",2.247,4.007],["d",0.182,0.089],[" ",0.03,0.242],["o",2.55,2.381],["i",11.126,9.007],["l",0.017,0.002],[" ",0.334,0.423],["a",2.551,2.275],["n",0.869,0.477],["d",0.015,0.011],[" ",0.007,0.011],["h",4.393,4.281],["a",1.097,1.097],["d",4.003,4.738],[" ",0.042,0.102],["t",2.557,2.517],["o",1.759,0.895],[" ",0.032,0.057],["c",3.828,4.096],["l",4.068,4.266],["e",2.196,1.816],["a",0.019,0.035],["n",2.003,2.019],[" ",0.313,0.243],["t",2.708,2.194],["h",0.35,0.615],["e",0.289,0.195],[" ",1.227,0.915],["l",3.626,3.371],["e",4.665,3.136],["n",4.315,2.727],["s",5.33,4.525],["e",2.212,2.367],["s",0.243,1.44],[" ",0.475,0.4],["e",7.034,6.815],["v",2.262,2.642],["e",0.049,0.078],["r",0.829,0.307],["y",0.655,0.839],[" ",0.515,0.364],["d",4.32,4.669],["a",0.325,1.126],["y",0.018,0.187],[".",2.27,2.069],[" ",0.553,0.557],["T",2.33,2.273],["o",5.151,5.582],["d",2.2,3.842],["a",0.04,0.012],["y",0.001,0.001],[" ",0.753,1.089],["n",5.81,6.892],["e",2.398,1.661],["a",3.157,2.655],["r",0.148,0.022],["l",0.82,0.702],["y",0.007,0.002],[" ",0.041,0.036],["a",1.579,2.227],["l",0.139,1.63],["l",0.034,0.215],[" ",0.027,0.142],["l",1.636,4.359],["i",0.149,1.18],["g",0.009,0.047],["h",0.001,0.0],["t",0.0,0.0],["h",0.681,0.421],["o",0.006,0.004],["u",0.002,0.004],["s",0.002,0.005],["e",0.002,0.005],["s",0.048,0.069],[" ",0.038,0.149],["r",5.056,5.111],["u",5.151,5.327],["n",0.649,1.107],[" ",0.438,0.246],["a",3.19,2.916],["u",10.292,9.718],["t",0.235,0.127],["o",0.461,0.799],["m",0.511,0.737],["a",0.716,0.109],["t",0.015,0.016],["i",0.11,0.268],["c",0.018,0.636],["a",0.055,1.064],["l",0.001,0.0],["l",0.003,0.008],["y",0.0,0.0],[".",2.35,3.924]]},"code":{"bytes":406,"bpb":{"flat4x":1.0383,"Byte1-30M":0.9536},"chars":[["d",6.466,6.478],["e",2.649,2.672],["f",3.149,3.333],[" ",0.425,0.494],["m",6.228,5.842],["o",2.961,2.579],["v",3.332,2.146],["i",1.429,2.702],["n",3.291,0.857],["g",0.002,0.003],["_",0.513,2.039],["a",3.866,3.982],["v",6.86,6.031],["e",3.925,3.194],["r",0.707,0.231],["a",2.421,0.818],["g",0.142,0.027],["e",0.043,0.003],["(",1.037,1.799],["v",9.338,7.399],["a",0.956,0.763],["l",0.067,0.106],["u",0.045,0.068],["e",0.002,0.0],["s",4.367,4.48],[",",0.971,1.708],[" ",0.048,0.065],["w",6.271,6.161],["i",2.448,2.082],["n",3.285,2.042],["d",1.055,0.557],["o",0.256,0.009],["w",0.006,0.002],[")",1.836,1.301],[":",0.107,0.087],["\n",0.049,0.065],[" ",0.003,0.019],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.001,0.0],["\"",5.358,5.651],["\"",0.028,0.043],["\"",0.004,0.001],["R",2.308,2.551],["e",0.097,0.107],["t",0.215,0.459],["u",0.012,0.041],["r",0.002,0.0],["n",0.002,0.0],[" ",0.171,0.257],["t",1.574,1.594],["h",0.103,0.154],["e",0.054,0.021],[" ",0.007,0.019],["r",4.594,4.376],["u",5.188,4.674],["n",0.147,0.574],["n",1.402,1.491],["i",0.078,0.731],["n",0.001,0.001],["g",0.001,0.0],[" ",0.011,0.014],["m",5.777,3.921],["e",4.528,3.982],["a",5.693,5.434],["n",0.435,0.208],[" ",3.635,1.812],["o",3.275,2.699],["f",0.63,0.426],[" ",0.015,0.01],["v",6.435,5.633],["a",0.027,0.079],["l",0.173,0.181],["u",0.012,0.022],["e",0.001,0.001],["s",0.541,0.849],[" ",0.424,0.386],["o",2.406,2.716],["v",4.899,4.12],["e",0.001,0.008],["r",0.001,0.0],[" ",0.098,0.291],["t",1.732,1.386],["h",0.101,0.11],["e",0.045,0.037],[" ",0.016,0.082],["l",4.573,4.26],["a",1.865,1.523],["s",0.579,0.464],["t",0.008,0.007],[" ",0.016,0.038],["w",4.962,4.49],["i",0.542,0.422],["n",0.092,0.019],["d",0.011,0.005],["o",0.011,0.001],["w",0.001,0.0],[" ",1.417,1.391],["i",3.145,3.707],["t",4.117,2.781],["e",0.336,0.456],["m",0.155,0.761],["s",3.307,2.497],[".",0.832,1.165],["\"",1.186,1.366],["\"",0.001,0.01],["\"",0.0,0.002],["\n",0.006,0.003],[" ",0.627,0.463],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],["i",2.518,3.227],["f",0.25,0.382],[" ",0.004,0.002],["w",3.127,3.875],["i",0.026,0.03],["n",0.011,0.005],["d",0.011,0.126],["o",0.003,0.0],["w",0.0,0.001],[" ",1.437,0.462],["\u003c",6.154,4.325],["=",0.285,2.699],[" ",0.014,0.002],["0",3.76,3.913],[":",0.752,0.35],["\n",0.033,0.048],[" ",0.001,0.001],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.002,0.001],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],["r",1.244,1.835],["a",1.883,1.648],["i",0.023,0.024],["s",0.001,0.0],["e",0.0,0.001],[" ",0.021,0.012],["V",0.969,0.629],["a",0.001,0.004],["l",0.001,0.001],["u",0.001,0.0],["e",0.001,0.0],["E",0.001,0.003],["r",0.001,0.0],["r",0.0,0.0],["o",0.0,0.0],["r",0.0,0.0],["(",0.028,0.032],["\"",1.017,0.959],["w",4.65,3.664],["i",0.149,0.158],["n",0.011,0.015],["d",0.055,0.048],["o",0.003,0.001],["w",0.0,0.0],[" ",0.242,0.119],["m",4.118,3.839],["u",2.723,0.958],["s",0.097,0.04],["t",0.011,0.002],[" ",0.005,0.002],["b",0.548,0.518],["e",0.008,0.002],[" ",0.017,0.004],["p",5.3,5.63],["o",2.338,1.85],["s",0.472,0.155],["i",1.596,0.379],["t",0.04,0.028],["i",0.011,0.002],["v",0.284,0.613],["e",0.006,0.008],["\"",2.985,1.935],[")",0.219,0.177],["\n",0.021,0.184],[" ",0.768,0.471],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],["t",4.827,4.579],["o",5.476,4.865],["t",2.221,2.701],["a",0.052,0.093],["l",0.001,0.01],[" ",1.953,2.288],["=",0.004,0.007],[" ",0.002,0.001],["0",4.061,6.94],[".",3.985,4.334],["0",1.338,0.721],["\n",1.332,0.915],[" ",0.13,0.27],[" ",0.0,0.008],[" ",0.0,0.001],[" ",0.0,0.001],["r",3.39,3.698],["e",0.397,0.417],["s",3.287,4.833],["u",0.578,0.775],["l",0.022,0.005],["t",0.0,0.0],[" ",0.331,0.561],["=",0.036,0.011],[" ",0.002,0.0],["[",3.579,2.528],["]",1.083,1.091],["\n",0.188,0.127],[" ",0.362,0.141],[" ",0.0,0.001],[" ",0.0,0.001],[" ",0.0,0.001],["f",1.952,2.516],["o",0.24,0.157],["r",0.051,0.02],[" ",0.03,0.069],["i",2.798,2.69],[",",2.477,3.372],[" ",0.082,0.012],["v",2.67,4.12],["a",0.481,0.464],["l",0.022,0.012],["u",0.808,0.07],["e",0.006,0.0],[" ",0.705,0.442],["i",0.004,0.006],["n",0.002,0.003],[" ",0.005,0.001],["e",3.834,3.123],["n",0.995,0.204],["u",0.135,0.108],["m",0.001,0.003],["e",0.006,0.072],["r",0.0,0.003],["a",0.013,0.005],["t",0.004,0.009],["e",0.017,0.024],["(",0.006,0.056],["v",2.844,3.172],["a",0.005,0.018],["l",0.001,0.002],["u",0.001,0.001],["e",0.0,0.0],["s",0.043,0.044],[")",1.0,2.073],[":",0.055,0.03],["\n",0.001,0.007],[" ",0.003,0.001],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.001],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.001],["t",3.35,3.53],["o",0.783,1.102],["t",0.005,0.018],["a",0.002,0.001],["l",0.0,0.001],[" ",1.02,0.161],["+",7.01,5.593],["=",0.005,0.075],[" ",0.002,0.0],["v",2.387,3.465],["a",0.037,0.027],["l",0.006,0.003],["u",0.004,0.007],["e",0.0,0.0],["\n",0.734,1.315],[" ",0.493,0.205],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.973,0.906],[" ",0.0,0.001],[" ",0.001,0.0],[" ",0.0,0.003],["i",2.429,2.565],["f",0.059,0.043],[" ",0.002,0.001],["i",3.58,3.223],[" ",1.598,0.348],["\u003e",2.756,1.862],["=",0.827,1.393],[" ",0.003,0.008],["w",9.366,8.721],["i",0.128,0.032],["n",0.033,0.006],["d",0.016,0.066],["o",0.002,0.0],["w",0.0,0.0],[":",0.695,1.154],["\n",0.01,0.02],[" ",0.002,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],["t",2.998,2.64],["o",0.185,0.096],["t",0.002,0.01],["a",0.001,0.001],["l",0.0,0.0],[" ",0.553,0.139],["-",3.555,4.97],["=",0.018,0.107],[" ",0.003,0.0],["v",0.661,0.65],["a",0.01,0.029],["l",0.002,0.002],["u",0.005,0.008],["e",0.0,0.0],["s",7.281,3.394],["[",2.711,2.178],["i",1.156,0.937],[" ",5.656,5.115],["-",2.515,1.905],[" ",0.014,0.138],["w",5.361,5.795],["i",0.031,0.012],["n",0.005,0.009],["d",0.008,0.022],["o",0.001,0.001],["w",0.0,0.0],["]",1.618,0.459],["\n",0.245,0.355],[" ",0.083,0.066],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.367,0.17],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.001],["r",2.746,3.291],["e",0.129,0.12],["s",0.787,1.064],["u",0.015,0.008],["l",0.001,0.0],["t",0.0,0.0],[".",2.95,2.358],["a",1.023,1.155],["p",0.088,0.135],["p",0.013,0.0],["e",0.007,0.003],["n",0.003,0.0],["d",0.0,0.0],["(",0.028,0.028],["t",1.755,1.254],["o",0.014,0.044],["t",0.002,0.004],["a",0.001,0.0],["l",0.0,0.0],[" ",4.061,2.676],["/",6.905,6.69],[" ",0.345,0.088],["m",6.749,6.06],["i",4.584,4.705],["n",0.398,0.794],["(",8.658,2.58],["i",5.481,3.775],[" ",3.229,2.291],["+",1.24,1.577],[" ",0.007,0.026],["1",2.022,4.287],[",",2.306,2.339],[" ",0.038,0.027],["w",1.826,3.396],["i",0.073,0.011],["n",0.019,0.009],["d",0.049,0.037],["o",0.005,0.0],["w",0.0,0.0],[")",0.254,0.631],[")",0.245,0.35],["\n",0.329,0.096],[" ",0.274,0.185],[" ",0.0,0.0],[" ",0.0,0.0],[" ",0.0,0.0],["r",3.08,1.635],["e",0.071,0.045],["t",0.819,1.12],["u",0.006,0.002],["r",0.0,0.0],["n",0.0,0.0],[" ",0.044,0.009],["r",4.359,1.587],["e",0.182,0.035],["s",0.009,0.007],["u",0.011,0.004],["l",0.001,0.0],["t",0.0,0.0],["\n",0.134,0.183]]}},"samples":[{"category":"ja","seed":1,"prompt":"鉄道\n\n鉄道（てつどう）は、","flat4x":"日本の水彩画家、テレビ局である。\n\n人物 \n 小道東北新社の関西テレビ系「社本」で2019年にインターネットテレビ系『みえ!展示』のテレビ系テレビアニメ『休職などアワード』』を経済制裁に基づいて同年に「Post Reviewed」として登場。\n 1","Byte1-30M":"大日本帝国の北西である。京都府中央区内に住んでいた街道の標高は、地下施設の、茶子屋によると、上張り屋の鉄道は、2期構の基準があり、地下施設の花構造り屋を設けて旧物流府屋に向かって来ているという別の範囲内で収容者や、�"},{"category":"ja","seed":2,"prompt":"鉄道\n\n鉄道（てつどう）は、","flat4x":"駐在場所にあたる町域である。本名は蛅永駐奣（てつこうけんじ）である。\n\n解説 \n小林義八が当初拡散した鉄道車両の由来は、再生器の機構交通にあったと主張したり、鉄道の車両と車両規則の中にあるとは言い始めた。\n\n地方にあたる�","Byte1-30M":"鹿児島県の一部にあたる。\n\n地理 \n北は北川鉄道に本社を置く北東海道停留所を設置し、混合地帯の道路に分類していた。\n\n地理 \nの一部は田村の桂川の清摂を域を設けるにあたる。\n\n沿革 \n 416年（天正2年）3月4日 - 深海町の合併設計により�"},{"category":"en","seed":1,"prompt":"The '''history of the bicycle''' ","flat4x":"('''History of Baseball Asia''') is a common feature of [[Basin as bicycle]]s in the [[Family Commission]].\n\n== Baseball Asia ==\n\nIt is a common feature of Baseball Asia, that is still returning to be performed in the short story of any state. It is not featured as a corporate state of Basin in the area. It is the [[In","Byte1-30M":"and comes them a self-dedicated bicycle of soldiers, but a grower free soldier put. The '''history of the bicycle of a bicycle of other analysis includes colloquial [[solid]]s and [[gallium existence]]s which are open together. The last two different bicycles of all kings include [[Lithium prycerium]] and [[Judith (bic"},{"category":"en","seed":2,"prompt":"The '''history of the bicycle''' ","flat4x":"or '''chronic theology''' is a general information that tries to protect the bicycle to overcome in the use of organic traditions. \n\n[[Image:Chronic_forum.jpg|thumb|[[Chronic forum]].]]\n\n==History and loosely connection with the theological details==\n\nMuch of an artistic religious organic movement is produced by [[Chri","Byte1-30M":"or '''[[sisteria]]'''.  The most common method has made the musical instruction of a positive mass of all the continents.  The musical is a member of the [[semisile (music)|semisile]] of all music and its [[allowance]].\n\n== The public field ==\nThe preference between the [[positive problem]]s are the [[public field]]s. "},{"category":"code","seed":1,"prompt":"def read_config(path):\n    \"\"\"","flat4x":"\n    This means this means that the Normal Thought argument\n    will be an outline.\n\n    \"\"\"\n    return Normal_Thought()\n\nclass NormalThought(list):\n    def __init__(self, list): pass\n\n    def __init__(self, list):\n        self.list = list.list\n\n    def decoratorThat(self, y=None, expected=None, expected=None):\n       ","Byte1-30M":"\n    TP  TP      5th century path components specified with\n    Parent C estimates.\n\n      Parent C at the beginning to get the component specified with\n    Parent C estimates.\n    \"\"\"\n    if self._cached:\n        _cached.__context__ = _cached.__context__\n        self._textwideline = None\n        self._textwideline = N"},{"category":"code","seed":2,"prompt":"def read_config(path):\n    \"\"\"","flat4x":"Return the path of path in get_path_config() and behind the path to\n    path that path is from behind if \"\".\"\"\"\n    from faster import spawn\n\n    with self.EndResponse(spawn) as spawn:\n        spawn.set_path(object)\n        spawn.set_path(spawn)\n        try:\n            spawn.set_path(spawn)\n        except OSError as e","Byte1-30M":"Return one of the skipping files and functions - allow one configuration of\n        object or shortcome table of objects - skipping of the skipping file\n                                                                                                                                                                       "}],"temperature":0.8,"n_generate":320,"note":"flat4x seed 7 vs Byte1-30M seed 7, C++ stream decoders, raw (no correction)"},"train":{"runs":{"flat4x":[{"seed":7,"tp":296223,"tp_all":296203,"pk":[1.12,1.56],"pke":[0.44,1.56],"min":16.88,"final":1.173068,"pts":[[1.404,25.0,1.46034],[2.81,50.0,1.38915],[4.217,75.0,1.365],[5.623,100.0,1.3452],[7.029,125.0,1.32814],[8.436,150.0,1.30609],[9.843,175.0,1.28701],[11.25,200.0,1.26604],[12.657,225.0,1.2532],[14.065,250.0,1.22887],[15.473,275.0,1.20037],[16.88,300.0,1.17307]]},{"seed":17,"tp":297095,"tp_all":297047,"pk":[1.12,1.56],"pke":[0.44,1.56],"min":16.83,"final":1.170549,"pts":[[1.404,25.0,1.45954],[2.804,50.0,1.38842],[4.204,75.0,1.36364],[5.605,100.0,1.3457],[7.006,125.0,1.32796],[8.407,150.0,1.30272],[9.809,175.0,1.28695],[11.211,200.0,1.26667],[12.616,225.0,1.24918],[14.021,250.0,1.22542],[15.427,275.0,1.19755],[16.832,300.0,1.17055]]},{"seed":27,"tp":297364,"tp_all":297309,"pk":[1.12,1.56],"pke":[0.44,1.56],"min":16.82,"final":1.169294,"pts":[[1.404,25.0,1.45957],[2.804,50.0,1.38566],[4.205,75.0,1.36074],[5.605,100.0,1.34048],[7.005,125.0,1.32277],[8.407,150.0,1.29773],[9.809,175.0,1.28473],[11.21,200.0,1.26362],[12.611,225.0,1.24463],[14.013,250.0,1.22477],[15.415,275.0,1.19664],[16.817,300.0,1.16929]]}],"byte1":[{"seed":7,"tp":91071,"tp_all":91074,"pk":[5.57,5.65],"pke":[0.59,5.65],"min":54.91,"final":1.195986,"pts":[[4.574,25.0,2.3566],[9.142,49.9,1.7788],[13.725,75.0,1.50131],[18.303,100.0,1.42253],[22.873,125.0,1.36291],[27.445,150.0,1.32051],[32.023,175.0,1.28527],[36.6,200.0,1.25676],[41.176,225.0,1.23199],[45.759,250.1,1.21559],[50.335,275.0,1.20415],[54.909,300.0,1.19599]]},{"seed":17,"tp":91025,"tp_all":91022,"pk":[5.57,5.65],"pke":[0.59,5.65],"min":54.94,"final":1.197935,"pts":[[4.579,25.0,2.36468],[9.146,49.9,1.80763],[13.734,75.0,1.51561],[18.314,100.0,1.42707],[22.891,125.0,1.36952],[27.466,150.0,1.32553],[32.041,175.0,1.29068],[36.62,200.0,1.25926],[41.198,225.0,1.23563],[45.787,250.1,1.21875],[50.36,275.0,1.20656],[54.941,300.0,1.19794]]},{"seed":27,"tp":91026,"tp_all":91015,"pk":[5.57,5.65],"pke":[0.59,5.65],"min":54.94,"final":1.202046,"pts":[[4.581,25.0,2.39161],[9.149,49.9,1.8596],[13.729,75.0,1.53752],[18.307,100.0,1.43441],[22.889,125.0,1.37524],[27.465,150.0,1.33257],[32.046,175.0,1.29477],[36.624,200.0,1.26537],[41.2,225.0,1.24056],[45.791,250.1,1.22244],[50.371,275.0,1.21041],[54.945,300.0,1.20205]]}]},"reach":[{"seed":7,"target":1.195986,"f":15.7,"b":54.91,"aux":{"1.3":[8.89,30.11],"1.25":[12.84,37.85],"1.22":[14.5,44.53]}},{"seed":17,"target":1.197935,"f":15.41,"b":54.94,"aux":{"1.3":[8.65,30.82],"1.25":[12.55,38.41],"1.22":[14.29,45.45]}},{"seed":27,"target":1.202046,"f":15.15,"b":54.94,"aux":{"1.3":[8.28,31.41],"1.25":[12.22,39.46],"1.22":[14.25,46.72]}}],"final":{"official":[{"seed":7,"f":1.173068,"b":1.195986,"d":-0.022918,"lo":-0.027815,"hi":-0.017702,"wins":13,"docs":13,"sd":-0.019426},{"seed":17,"f":1.170549,"b":1.197935,"d":-0.027386,"lo":-0.031285,"hi":-0.022537,"wins":12,"docs":13,"sd":-0.023571},{"seed":27,"f":1.169294,"b":1.202046,"d":-0.032752,"lo":-0.037665,"hi":-0.027082,"wins":13,"docs":13,"sd":-0.031009}],"fresh":[{"seed":7,"f":1.108177,"b":1.129954,"d":-0.021776,"lo":-0.025892,"hi":-0.017847,"wins":17,"docs":18,"sd":-0.01832},{"seed":17,"f":1.10621,"b":1.130809,"d":-0.024599,"lo":-0.027106,"hi":-0.021912,"wins":18,"docs":18,"sd":-0.0217},{"seed":27,"f":1.104944,"b":1.133889,"d":-0.028945,"lo":-0.032126,"hi":-0.02567,"wins":18,"docs":18,"sd":-0.027504}]},"gpu":"NVIDIA L4"},"gpu":[{"device":"T4","input":256,"batch":1,"pairs":12,"baseline":"Byte1-init","prefill":{"gm":1.4240170315953524,"lo":1.4169133772496367,"hi":1.4279587032568208,"minimum":1.3871107269323062,"maximum":1.4296719987722921,"n":12,"ms_base":1.981788730621338,"ms":1.388588809967041,"bytes_sec":184359.83219976857},"decode":{"gm":1.3828569819601333,"lo":1.3746156798837788,"hi":1.3904909007664688,"minimum":1.3540627834689452,"maximum":1.4046757467290338,"n":12,"ms_base":1.3654710054397583,"ms":0.9833251237869263,"bytes_sec":1016.9576428077586},"teacher":{"gm":1.3862340437388978,"lo":1.3861058195879261,"hi":1.3863562546516732,"minimum":1.3858265657919764,"maximum":1.3865937579619299,"n":12,"ms_base":1.3651503920555115,"ms":0.9848951101303101,"bytes_sec":1015.3365467188597}},{"device":"T4","input":1024,"batch":1,"pairs":12,"baseline":"Byte1-init","prefill":{"gm":2.157306989355981,"lo":1.9747375018886304,"hi":2.3481195562037547,"minimum":1.7558926078942845,"maximum":2.5356368958740405,"n":12,"ms_base":5.829520034790039,"ms":2.633638381958008,"bytes_sec":388815.71859485726},"decode":{"gm":1.7571524878618658,"lo":1.7080636454935447,"hi":1.8041004414038813,"minimum":1.6205045453368059,"maximum":1.8674802898330043,"n":12,"ms_base":1.986031413078308,"ms":1.105792224407196,"bytes_sec":904.3290212463646},"teacher":{"gm":1.768000572463121,"lo":1.7433324138705266,"hi":1.7868162769949316,"minimum":1.68303314786109,"maximum":1.8006083767790604,"n":12,"ms_base":1.9808514714241028,"ms":1.1080909967422485,"bytes_sec":902.4529600366463}},{"device":"T4","input":2592,"batch":1,"pairs":12,"baseline":"Byte1-init","prefill":{"gm":3.8638128994881265,"lo":3.52705885133263,"hi":4.252241113771564,"minimum":3.1385738287833838,"maximum":5.013185674053669,"n":12,"ms_base":21.659654235839845,"ms":5.620742416381836,"bytes_sec":461149.04544380686},"decode":{"gm":2.3611384765079726,"lo":2.2999377290750096,"hi":2.4160403385012135,"minimum":2.162792942984779,"maximum":2.463637183140656,"n":12,"ms_base":3.2749531269073486,"ms":1.353361964225769,"bytes_sec":738.9006241002788},"teacher":{"gm":2.390936282565312,"lo":2.3605633835664275,"hi":2.415778557045594,"minimum":2.281259341225187,"maximum":2.4465988038174373,"n":12,"ms_base":3.262701988220215,"ms":1.3540013432502747,"bytes_sec":738.5517045348745}},{"device":"T4","input":1024,"batch":64,"pairs":6,"baseline":"Byte1-init","prefill":{"gm":3.7404972450642453,"lo":3.660857516001111,"hi":3.819184990572645,"minimum":3.599747925042567,"maximum":3.8665517193047343,"n":6,"ms_base":542.7140502929688,"ms":146.00779724121094,"bytes_sec":448852.74100623414},"decode":{"gm":5.396516849222658,"lo":5.361921911034634,"hi":5.435236636634965,"minimum":5.335657598398286,"maximum":5.482854941755316,"n":6,"ms_base":13.27181625366211,"ms":2.4573333263397217,"bytes_sec":26044.492749109497},"teacher":{"gm":5.393710920900392,"lo":5.3659888376330915,"hi":5.422377192713408,"minimum":5.3507143056990145,"maximum":5.453814087820235,"n":6,"ms_base":13.306883335113525,"ms":2.4861037731170654,"bytes_sec":25743.092742969893}},{"device":"M5","input":256,"batch":1,"pairs":12,"baseline":"Byte1","prefill":{"gm":2.2603440123125007,"lo":2.103565686891931,"hi":2.423660277720245,"minimum":1.8494593940244566,"maximum":2.6500494146712543,"n":12,"ms_base":2.8922083999999995,"ms":1.2135458,"bytes_sec":210952.07119500558},"decode":{"gm":1.642366019386105,"lo":1.6076732480772926,"hi":1.6790422453633589,"minimum":1.5415400531669796,"maximum":1.7601358538508718,"n":12,"ms_base":0.90626628125,"ms":0.549256671875,"bytes_sec":1820.6424267661516},"teacher":{"gm":0.8880892684475912,"lo":0.8768124730956192,"hi":0.8993329501466885,"minimum":0.855647271212673,"maximum":0.9235129764818396,"n":12,"ms_base":0.48049039843749997,"ms":0.54403385546875,"bytes_sec":1838.1208999178566}},{"device":"M5","input":1024,"batch":1,"pairs":12,"baseline":"Byte1","prefill":{"gm":3.50609094075869,"lo":3.427298945943359,"hi":3.592231606662967,"minimum":3.2854002743786017,"maximum":3.8617974978013554,"n":12,"ms_base":9.063779099999998,"ms":2.5929874,"bytes_sec":394911.2903518158},"decode":{"gm":2.2720779221893705,"lo":2.246827055919563,"hi":2.3008380672735593,"minimum":2.215747136594827,"maximum":2.3832145475432878,"n":12,"ms_base":1.220676921875,"ms":0.53721484375,"bytes_sec":1861.4526602049054},"teacher":{"gm":1.421319769268066,"lo":1.2997953168016039,"hi":1.5033868822543386,"minimum":0.9030835217277802,"maximum":1.602520554668428,"n":12,"ms_base":0.79022542578125,"ms":0.5339161796875,"bytes_sec":1872.9531676400925}},{"device":"M5","input":2592,"batch":1,"pairs":12,"baseline":"Byte1","prefill":{"gm":4.064975507482275,"lo":3.8913210850163917,"hi":4.223225117085065,"minimum":3.405283567013103,"maximum":4.586873692411622,"n":12,"ms_base":23.1662166,"ms":5.6783666,"bytes_sec":456469.2952371197},"decode":{"gm":3.6802416983018533,"lo":3.603318395940213,"hi":3.7588746472831662,"minimum":3.4581000547797074,"maximum":3.877979241439519,"n":12,"ms_base":2.02288558203125,"ms":0.53926562890625,"bytes_sec":1854.3737008201715},"teacher":{"gm":2.594001549689799,"lo":2.5450706172534963,"hi":2.6498787954045926,"minimum":2.4617912871737833,"maximum":2.811813513971411,"n":12,"ms_base":1.36767578515625,"ms":0.5312397460937499,"bytes_sec":1882.3892740576798}}],"cpu_summary":{"gm":10.075688667380193,"min_avg":9.547543562181705,"max_avg":12.208176509213569,"min_sample":8.526904168011454},"notes":{"report":"HashTrace-22M v0.1.0 vs Transformer-30M (Byte1-30M)","date":"2026-12-17","primary":"official \u0026 fresh BPB. f = HashTrace, b = Transformer-30M. T4 / A100 training. strict excludes terminal 17-byte matches. post = both corrected.","training":"train = independent L4 BF16 retraining, 3 initialization seeds, tp = bytes/s after 200 updates. pts = minutes, MB, BPB.","cpu":"speed = Apple M5 CPU FP32 one thread. 270 known bytes per trial. g = geometric mean speed ratio, mn = minimum, uf / ub = median microseconds per input byte.","gpu":"FP16. M5 uses both trained models. T4 uses initialized Byte1 plus trained HashTrace and synthetic input. 128 greedy steps. Times in ms (median), gm = paired geometric mean, lo/hi = 95% timing interval. teacher uses known bytes."}}</script>
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id),D=JSON.parse($('dataset').textContent);
+const names=['HashTrace-22M','Transformer-30M'],cats={ja:'日本語',en:'英語',code:'コード'},lengths=[2,3,4,5,6,8];
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const num=x=>Number(x).toLocaleString('en-US'),avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const f4=x=>x.toFixed(4),signed=x=>(x>0?'+':'')+f4(x).replace('-','−'),ci=x=>signed(x.lo)+' 〜 '+signed(x.hi);
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+function icon(el,sym,label){
+ el.setAttribute('aria-label',label);el.title=label;el.querySelector('use').setAttribute('href','#'+sym);
+}
+function segment(id,initial,onchange){
+ const buttons=Array.from($(id).querySelectorAll('button[data-v]'));
+ function set(v){buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));onchange(v)}
+ buttons.forEach(b=>b.onclick=()=>set(b.dataset.v));set(initial);return set;
+}
+function table(id,headers,rows){
+ const row=(v,tag)=>'<tr>'+v.map(x=>'<'+tag+'>'+esc(x)+'</'+tag+'>').join('')+'</tr>';
+ $(id).innerHTML='<table><thead>'+row(headers,'th')+'</thead><tbody>'+rows.map(x=>row(x,'td')).join('')+'</tbody></table>';
+}
+function setMenu(b){$('site').classList.toggle('open',b);$('menu').setAttribute('aria-expanded',b)}
+$('menu').onclick=()=>setMenu(!$('site').classList.contains('open'));
+document.addEventListener('click',e=>{if(!e.target.closest('#menu'))setMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('site').classList.contains('open')){setMenu(false);$('menu').focus()}});
+const links=[...$('links').querySelectorAll('a')];
+function highlightNav(){
+ const active=window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-3?links.at(-1):links.filter(a=>$(a.hash.slice(1)).getBoundingClientRect().top<=135).at(-1);
+ links.forEach(a=>{if(a===active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')});
+}
+addEventListener('scroll',highlightNav,{passive:true});highlightNav();
+$('print').onclick=()=>window.print();
+$('download').onclick=$('save').onclick=()=>{
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:'application/json;charset=utf-8'}));
+ a.href=url;a.download='HashTrace-v0.1.0-results.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+};
+$('theme').onclick=()=>{
+ const root=document.documentElement,dark=root.dataset.theme!=='dark';root.dataset.theme=dark?'dark':'light';
+ icon($('theme'),dark?'sun':'moon',dark?'ライトモードに切り替え':'ダークモードに切り替え');drawRows();
+};
+// Schematic of the six lookup tables. Each sheet uses local grid coordinates.
+function blueprint(){
+ let s='';
+ const A='var(--accent)',L='var(--dots)',S='var(--sky)',P='var(--paper)',H='var(--shade)';
+ const line=(d,c=L,w=1,extra='')=>{s+='<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" '+extra+'/>'};
+ const dot=(x,y,r,c=A,extra='')=>{s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" '+extra+'/>'};
+ const cell=(k,u,v,h=0)=>[250+(u-v)*13,20+(u+v)*5.2+k*42-h];
+ const rect=(k,u,v,n=1,h=0)=>[cell(k,u,v,h),cell(k,u+n,v,h),cell(k,u+n,v+n,h),cell(k,u,v+n,h)];
+ const polygon=(pts,c,attrs='')=>{s+='<polygon points="'+pts.join(' ')+'" fill="'+c+'" '+attrs+'/>'};
+ const cross=(x,y)=>line('M'+(x-4)+' '+y+'h8m-4 -4v8',L,.9);
+ [[42,40],[42,374],[458,40],[458,374],[250,409]].forEach(p=>cross(...p));
+ for(let i=0;i<3;i++)line('M'+[42,250,458][i]+' '+[69,8,69][i]+'v'+[285,392,285][i],L,.8,'stroke-dasharray="2 4"');
+ for(let k=5;k>=0;k--){
+  const p=rect(k,0,0,16),q=rect(k,0,0,16,-3);
+  polygon([p[1],p[2],p[3],q[3],q[2],q[1]],H,'stroke="'+L+'" stroke-width=".7"');
+  polygon(p,P,'stroke="'+L+'" stroke-width="1.15"');
+  let grid='';
+  for(let i=1;i<16;i++)grid+='M'+cell(k,0,i)+'L'+cell(k,16,i)+'M'+cell(k,i,0)+'L'+cell(k,i,16);
+  line(grid,L,.65,'opacity=".62"');
+  for(let i=0;i<16;i++)for(let j=0;j<16;j++){
+   if(k&&i<12&&j<12)continue;
+   const t=(i*61+j*83+17*i*j+23*k+11*k*j+7*i*k)%127;
+   if(t<18)polygon(rect(k,i,j),t<3?A:t<9?S:H,'opacity="'+(t<3?.95:.74)+'"');
+  }
+  if(!k){
+   for(let u=3;u<13;u++)for(let v=3;v<13;v++){
+    if(![5,6,9,10].includes(u)&&![5,6,9,10].includes(v))continue;
+    const r=rect(k,u,v,1,6),b=rect(k,u,v);
+    polygon([r[1],r[2],b[2],b[1]],'#092b8d');polygon([r[2],r[3],b[3],b[2]],'#1741b4');
+    polygon(r,'#2058ed','stroke="#86adff" stroke-width=".45"');
+   }
+  }
+  const y=p[1][1];
+  line('M462 '+y+'h23l7 -7h10',L,.9);
+  dot(458,y,2,A);s+='<text x="510" y="'+(y-3)+'" fill="var(--sub)" style="font:12px var(--mono)">'+lengths[k]+' B</text>';
+  line('M'+p[3]+'L'+p[2]+'L'+p[1],L,.9);
+  if(k===0)line('M'+p[3]+'L'+p[2]+'L'+p[1],A,1.1);
+ }
+ for(const [u,v,k,off] of [[2,15,4,0],[9,15,2,1],[14,15,5,2],[15,4,3,3],[15,10,1,4],[6,15,0,5]]){
+  const a=cell(k,u+.5,v+.5),h=a[1]-36-off*6;
+  polygon(rect(k,u,v),A);line('M'+a+'V'+h,A,1.1,'stroke-dasharray="4 3" class="wire"');dot(a[0],h,3,A);
+  dot(a[0],h,6,'none','stroke="'+A+'" stroke-width="1" class="pulse" style="animation-delay:-'+off+'s"');
+ }
+ $('blueprint').innerHTML=s;
+}
+blueprint();
+function artPaused(p){$('blueprint').parentNode.classList.toggle('paused',p);icon($('artToggle'),p?'play':'pause',p?'模式図を動かす':'模式図の動きを止める')}
+artPaused(motion.matches);
+$('artToggle').onclick=()=>artPaused(!$('blueprint').parentNode.classList.contains('paused'));
+motion.addEventListener('change',e=>artPaused(e.matches));
+
+// Replay saved completions using the measured medians for this context.
+$('race').innerHTML=names.map((x,i)=>'<article class="panel lane '+(i?'':'hash')+'" id="lane'+i+'"><header><b><i class="marker"></i>'+x+'</b><span id="us'+i+'"></span></header><pre id="p'+i+'"></pre><footer><div class="score"><span id="cnt'+i+'"></span><span id="sec'+i+'"></span></div><div class="bar"><div id="meter'+i+'"></div></div></footer></article>').join('');
+const encoder=new TextEncoder();
+let lang='ja',example=1,elapsed=0,duration=0,playing=false,frame,lastTime,lanes=[];
+function drawRace(){
+ lanes.forEach(({unit,chars,ends,total,out},i)=>{
+  const n=elapsed>=total*unit?total:Math.min(total,Math.floor(elapsed/unit));
+  const next=ends.findIndex(x=>x>n),visible=next<0?chars.length:next;
+  const text=chars.slice(0,visible).join('');
+  if(text!==out.data){out.data=text;const p=$('p'+i);p.scrollTop=playing||(elapsed>0&&elapsed<duration)?p.scrollHeight:0}
+  $('lane'+i).classList.toggle('running',playing&&n<total);
+  $('cnt'+i).textContent=n+' / '+total+' B';
+  $('sec'+i).textContent=(Math.min(elapsed,total*unit)/1e6).toFixed(3)+' s';
+  $('meter'+i).style.width=(100*n/total)+'%';
+ });
+ $('seek').value=Math.round(1000*elapsed/duration);
+ $('elapsed').textContent=(elapsed/1e6).toFixed(3)+' s';
+ $('seek').setAttribute('aria-valuetext',$('elapsed').textContent);
+}
+function play(b,fromStart=false){
+ cancelAnimationFrame(frame);playing=b;
+ if(fromStart||(b&&elapsed>=duration))elapsed=0;
+ icon($('toggle'),b?'pause':'play',b?'一時停止':elapsed>=duration?'もう一度再生':'再生');
+ lastTime=performance.now();drawRace();if(b)frame=requestAnimationFrame(tick);
+}
+function tick(now){
+ elapsed=Math.min(duration,elapsed+Math.max(now-lastTime,0)*1000/Number($('pace').value));lastTime=now;
+ if(elapsed>=duration){play(false);return}
+ drawRace();frame=requestAnimationFrame(tick);
+}
+function sample(run){
+ const data=D.demo.samples.find(s=>s.category===lang&&s.seed===example);
+ const row=D.speed.rows.find(r=>r.cat===lang&&r.ctx===Number($('context').value));
+ lanes=['flat4x','Byte1-30M'].map((key,i)=>{
+  const unit=i?row.ub:row.uf,chars=Array.from(data[key].replace(/\uFFFD$/u,''));
+  let count=0;const ends=chars.map(ch=>count+=encoder.encode(ch).length);
+  const out=document.createTextNode(''),mark=document.createElement('mark');mark.textContent=data.prompt;
+  $('p'+i).replaceChildren(mark,out);$('us'+i).textContent=num(unit)+' µs/B';
+  return {unit,chars,ends,total:Math.max(count,320),out};
+ });
+ duration=Math.max(...lanes.map(x=>x.total*x.unit));elapsed=run?0:duration;play(run);
+ $('other').setAttribute('aria-label','別の例へ（現在 '+example+' / 2）');
+}
+let demoReady=false;
+segment('lang','ja',v=>{lang=v;sample(demoReady&&!motion.matches)});demoReady=true;
+$('context').onchange=()=>sample(!motion.matches);
+$('other').onclick=()=>{example=3-example;sample(!motion.matches)};
+$('toggle').onclick=()=>play(!playing);
+$('again').onclick=()=>play(true,true);
+$('seek').oninput=()=>{elapsed=duration*Number($('seek').value)/1000;play(false)};
+$('playDemo').onclick=()=>play(true,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)play(false)});
+// Match the unsigned 64-bit arithmetic in the model's hash function.
+function hashIndex(bytes){
+ let k=0n;
+ for(const byte of bytes)k=(k<<8n)|BigInt(byte);
+ let v=BigInt.asUintN(64,k*0x9E3779B97F4A7C15n);
+ v^=v>>29n;v=BigInt.asUintN(64,v*0xD6E8FEB86659FD93n);v^=v>>32n;
+ return Number(v&131071n);
+}
+const source='return x + y * 2  # total    def add(x, y):    ';
+let offset=0,selected=4,byteTimer;
+$('layers').innerHTML=Array.from({length:9},(_,i)=>'<span class="'+([3,7].includes(i)?'far':'')+'">L'+(i+1)+'</span>').join('');
+$('lookups').innerHTML=lengths.map(n=>'<button data-v="'+n+'"><small>'+n+' B</small><canvas width="160" height="80" aria-hidden="true"></canvas><b></b></button>').join('');
+function drawRows(){
+ const win=(source+source).slice(offset,offset+8),bytes=encoder.encode(win),css=getComputedStyle(document.documentElement);
+ $('bytes').innerHTML=Array.from(win,(ch,i)=>'<div class="byte '+(i>=8-selected?'selected':'')+'">'+esc(ch===' '?'␣':ch)+'<small>'+bytes[i].toString(16).toUpperCase()+'</small></div>').join('');
+ [...$('lookups').children].forEach((b,i)=>{
+  const n=lengths[i],row=hashIndex(bytes.slice(-n)),which=Math.floor(row/1024);
+  b.querySelector('b').textContent=String(row).padStart(6,'0');b.setAttribute('aria-label',n+'バイトの表、行番号 '+num(row));
+  const ctx=b.querySelector('canvas').getContext('2d');ctx.clearRect(0,0,160,80);
+  for(let j=0;j<128;j++){
+   const pick=j===which;
+   ctx.fillStyle=css.getPropertyValue(pick?'--accent':'--dots');
+   const size=pick?10:5;ctx.fillRect(j%16*10+(10-size)/2,Math.floor(j/16)*10+(10-size)/2,size,size);
+  }
+  if(n===selected)$('lookupdesc').textContent='末尾 '+n+' B 「'+win.slice(-n).replaceAll(' ','␣')+'」 → 行番号 '+num(row);
+ });
+}
+segment('lookups','4',v=>{selected=Number(v);drawRows()});
+function stepByte(){offset=(offset+1)%source.length;drawRows()}
+function autoBytes(b){
+ clearInterval(byteTimer);byteTimer=b?setInterval(stepByte,1050):null;
+ $('autobyte').textContent=b?'一時停止':'自動再生';$('autobyte').setAttribute('aria-pressed',!!b);
+}
+$('nextByte').onclick=()=>{autoBytes(false);stepByte()};
+$('autobyte').onclick=()=>autoBytes(!byteTimer);
+new IntersectionObserver(([e])=>{if(!e.isIntersecting)autoBytes(false)}).observe($('lookups'));
+
+// Training. All time values exclude evaluation.
+const train=D.train,runs=[train.runs.flat4x,train.runs.byte1],sets=['official','fresh'],setNames=['検証13文書','新規18文書'];
+const stop=['f','b'].map(k=>avg(train.reach.map(r=>r[k])));
+$('timebar').innerHTML=stop.map((m,i)=>'<div><div class="between"><span>'+names[i]+'</span><b>'+m.toFixed(1)+' 分</b></div><div class="strip"><span style="width:'+100*m/stop[1]+'%"></span></div></div>').join('');
+$('saving').innerHTML=(stop[1]-stop[0]).toFixed(1)+'<sup> 分</sup>';
+const statDefs=[['学習スループット（kB/s）',r=>(avg(r.map(x=>x.tp))/1000).toFixed(0)],['ピーク確保量（GiB）',r=>avg(r.map(x=>x.pk[0])).toFixed(2)],['最終の未出 BPB',r=>f4(avg(r.map(x=>x.final)))]];
+$('trStats').innerHTML=statDefs.map(([l,fn])=>'<div><b><em>'+fn(runs[0])+'</em> / '+fn(runs[1])+'</b><span class="tiny">'+l+'</span></div>').join('');
+table('trTable',['モデル','seed','B/s','全更新 B/s','確保 / 予約 GiB','学習時間（分）','最終 BPB'],runs.flatMap((rs,j)=>rs.map(x=>[names[j],x.seed,num(x.tp),num(x.tp_all),x.pk.join(' / '),x.min.toFixed(2),x.final.toFixed(6)])));
+table('targets',['seed','目標 BPB','HashTrace（分）','Transformer（分）','所要時間比'],train.reach.flatMap(r=>[...Object.entries(r.aux).map(([k,v])=>[k,...v]),[r.target+'（最終）',r.f,r.b]].map(([t,a,b])=>[r.seed,t,a.toFixed(2),b.toFixed(2),(b/a).toFixed(2)+'×'])));
+table('trFinal',['区分','seed',...names,'差','差の95%区間','優位な文書','17 B 除外時の差'],sets.flatMap((k,i)=>train.final[k].map(x=>[setNames[i],x.seed,f4(x.f),f4(x.b),signed(x.d),ci(x),x.wins+' / '+x.docs,signed(x.sd)])));
+table('allPoints',['モデル','seed','学習量（MB）','学習時間（分）','未出 BPB'],runs.flatMap((rs,i)=>rs.flatMap(r=>r.pts.map(p=>[names[i],r.seed,p[1].toFixed(1),p[0].toFixed(3),p[2].toFixed(5)]))));
+const curves=runs.map(rs=>rs[0].pts.map((p,i)=>p.map((_,k)=>avg(rs.map(r=>r.pts[i][k])))));
+let axis=0,at=-1,points=[],printState;
+const chart=$('trainlines'),tip=$('hover');
+chart.tabIndex=0;chart.setAttribute('aria-describedby','chartNote');tip.setAttribute('aria-live','polite');
+function drawCurve(){
+ const w=printState?680:chart.clientWidth;if(!w)return;
+ const h=w<430?270:322,left=34,right=w-15,bottom=h-32,top=24,max=axis?300:60;
+ const X=n=>left+(right-left)*n/max,Y=n=>bottom-(bottom-top)*(n-1.1)/1.35;
+ const color=['var(--accent)','var(--base)'],title=axis?'学習量（MB）':'学習時間（分）';
+ let s='<svg role="img" aria-label="横軸は'+title+'、縦軸は未出 BPB。平均値は左右キーで確認できます" viewBox="0 0 '+w+' '+h+'" fill="var(--sub)" style="font:11px var(--mono)">';
+ const label=(x,y,t,anchor='middle')=>s+='<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+t+'</text>';
+ const rule=(x1,y1,x2,y2,c='var(--thin)',extra='')=>s+='<path d="M'+x1+','+y1+' L'+x2+','+y2+'" stroke="'+c+'" '+extra+'/>';
+ label(0,13,'BPB','start');label(right,13,title,'end');
+ for(let n=12;n<=24;n+=2){const y=Y(n/10);rule(left,y,right,y);label(left-7,y+4,(n/10).toFixed(1),'end')}
+ rule(left,bottom,right,bottom,'var(--line)');
+ for(let j=0;j<=6;j+=(w<380?2:1)){
+  const x=X(max*j/6);label(x,h-10,max*j/6);rule(x,bottom,x,top,'var(--thin)','stroke-dasharray="2 4"');
+ }
+ const ref=curves[1].at(-1)[2];
+ rule(left,Y(ref),right,Y(ref),'var(--base)','stroke-dasharray="4 4" opacity=".75"');
+ function trace(arr,j,main){
+  const pts=arr.map(p=>[X(p[axis]),Y(p[2])]);
+  s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+color[j]+'" stroke-width="'+(main?2.8:1.15)+'" opacity="'+(main?1:.25)+'" stroke-linecap="round" stroke-linejoin="round"/>';
+  if(main)pts.forEach(([x,y],i)=>{s+='<circle cx="'+x+'" cy="'+y+'" r="'+(i===pts.length-1?4.7:3.1)+'" fill="'+color[j]+'" stroke="var(--bg)" stroke-width="1.2"/>'});
+ }
+ runs.forEach((rs,j)=>rs.forEach(r=>trace(r.pts,j,false)));
+ trace(curves[1],1,true);trace(curves[0],0,true);
+ s+='<g id="cursor" visibility="hidden"><path d="M0 '+top+'V'+bottom+'" stroke="var(--sub)" stroke-dasharray="2 4"/><circle r="5" stroke="var(--bg)" stroke-width="1.3"/></g></svg>';
+ chart.innerHTML=s;
+ points=curves.flatMap((ps,j)=>ps.map((p,i)=>({x:X(p[axis]),y:Y(p[2]),p,i,j}))).sort((a,b)=>a.x-b.x||a.j-b.j);
+ at=-1;tip.hidden=true;
+}
+function showPoint(k){
+ at=k;const {x,y,p,j}=points[k];
+ $('cursor').setAttribute('visibility','visible');$('cursor').setAttribute('transform','translate('+x+' 0)');
+ const c=$('cursor').querySelector('circle');c.setAttribute('cy',y);c.setAttribute('fill',j?'var(--base)':'var(--accent)');
+ tip.innerHTML='<strong class="'+(j?'':'ht')+'">'+names[j]+'</strong>'+p[0].toFixed(2)+' 分 · '+p[1].toFixed(1)+' MB<br>未出 BPB &nbsp; <b>'+f4(p[2])+'</b>';
+ tip.hidden=false;tip.style.left=Math.max(0,Math.min(x>chart.clientWidth/2?x-tip.offsetWidth-10:x+10,chart.clientWidth-tip.offsetWidth))+'px';tip.style.top=y<100?'48%':'16px';
+}
+function hidePoint(){at=-1;tip.hidden=true;$('cursor').setAttribute('visibility','hidden')}
+chart.onpointermove=chart.onpointerdown=e=>{
+ const r=chart.getBoundingClientRect(),dist=q=>Math.hypot(q.x-e.clientX+r.left,q.y-e.clientY+r.top);
+ showPoint(points.reduce((k,q,i)=>dist(q)<dist(points[k])?i:k,0));
+};
+chart.onpointerleave=e=>{if(e.pointerType!=='touch')hidePoint()};
+chart.onblur=hidePoint;
+chart.onkeydown=e=>{
+ if(e.key==='Escape')hidePoint();
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();showPoint(at<0?(e.key==='ArrowRight'?0:points.length-1):Math.min(points.length-1,Math.max(0,at+(e.key==='ArrowRight'?1:-1))))}
+};
+segment('xaxis','time',v=>{axis=v==='time'?0:1;drawCurve()});
+new ResizeObserver(drawCurve).observe(chart);
+addEventListener('beforeprint',()=>{
+ printState={elapsed,playing,auto:!!byteTimer,theme:document.documentElement.dataset.theme};
+ document.documentElement.dataset.theme='light';drawRows();elapsed=duration;play(false);autoBytes(false);drawCurve();
+});
+addEventListener('afterprint',()=>{
+ if(!printState)return;
+ document.documentElement.dataset.theme=printState.theme||'light';drawRows();elapsed=printState.elapsed;play(printState.playing);autoBytes(printState.auto);printState=null;drawCurve();
+});
+
+// Inference. Bars start at zero. Intervals come from the paired timing runs.
+function bar(label,v,lo,hi,max,goal){
+ return '<div class="brow"><span>'+esc(label)+'</span><div class="barbg"><i class="rect" style="width:'+v*100/max+'%"></i><i class="goal" style="left:'+goal*100/max+'%"></i><i class="ci" title="95%区間 '+lo.toFixed(2)+'〜'+hi.toFixed(2)+' 倍" style="left:'+lo*100/max+'%;width:'+(hi-lo)*100/max+'%"></i></div><span class="barval">'+v.toFixed(2)+'×</span></div>';
+}
+table('printGPU',['GPU','入力 B','同時数','Prefill','Decode','既知入力'],D.gpu.slice().sort((a,b)=>a.device.localeCompare(b.device)).map(r=>[r.device,num(r.input),r.batch,...['prefill','decode','teacher'].map(k=>r[k].gm.toFixed(2)+'×')]));
+const contexts=[256,1024,2592],cpu=contexts.flatMap(ctx=>Object.keys(cats).map(c=>D.speed.rows.find(r=>r.cat===c&&r.ctx===ctx)));
+$('cpuplot').innerHTML=contexts.map(ctx=>'<div class="bgroup"><div class="gtitle">'+num(ctx)+' B</div>'+cpu.filter(r=>r.ctx===ctx).map(r=>bar(cats[r.cat],r.g,r.lo,r.hi,14,6)).join('')+'</div>').join('');
+const speedCI=r=>r.lo.toFixed(2)+' 〜 '+r.hi.toFixed(2);
+table('cpuTable',['文脈 B','種類','組数','時間比','95%区間','最小','HashTrace µs','Transformer µs'],cpu.map(r=>[num(r.ctx),cats[r.cat],r.reps,r.g.toFixed(2)+'×',speedCI(r),r.mn.toFixed(2)+'×',num(r.uf),num(r.ub)]));
+table('latTable',['補正 B','種類','HashTrace µs','Transformer µs','時間比'],D.latency.map(r=>[r.tag==='plain'?'なし':'あり',cats[r.cat],r.f.join(' / '),r.b.join(' / '),r.ratio.toFixed(2)+'×']));
+let device='cpu',stage='decode';
+function showGPU(){
+ const isCPU=device==='cpu',isM=device==='M5';$('cpuview').hidden=!isCPU;$('gpuview').hidden=isCPU;
+ if(isCPU)return;
+ const rows=D.gpu.filter(x=>x.device===device),ratios=rows.filter(x=>x.batch===1).map(x=>x[stage].gm);
+ const label={prefill:'Prefill',decode:'Decode',teacher:'既知入力'}[stage];
+ $('gheading').textContent=(isM?'Apple M5':'NVIDIA T4')+' · '+label;
+ $('gdescription').textContent='1件ずつ処理した場合の速度比は '+Math.min(...ratios).toFixed(2)+'〜'+Math.max(...ratios).toFixed(2)+' 倍。'+(isM?(stage==='teacher'?'256 B では Transformer が速く、長い入力で逆転しました。':'長い入力ほど差が広がりました。'):'1,024 B を64件同時に処理すると '+rows.find(x=>x.batch===64)[stage].gm.toFixed(2)+' 倍でした。');
+ $('gnote').textContent=isM?'両モデルとも学習済みの seed 7。MLX で日本語・英語・コードを各4回、計12組測定しました。':'参考値です。HashTrace は学習済みの seed 7、比較相手は同じ形状の未学習の Transformer です。共通の疑似乱数列を入力し、PyTorch の CUDA Graph で測定しました。';
+ $('gpuplot').innerHTML=[1,64].map(n=>rows.some(x=>x.batch===n)?'<div class="bgroup"><div class="gtitle">'+(n===1?'単独':'64 並列')+'</div>'+rows.filter(x=>x.batch===n).map(x=>{const r=x[stage];return bar(num(x.input)+' B',r.gm,r.lo,r.hi,6,1)}).join('')+'</div>':'').join('');
+ $('gunit').textContent='細い横線は95%区間、縦線は等速。1倍を超えると HashTrace が速い条件です。';
+ const ms=stage==='prefill'?' ms':' ms/step';
+ table('gpuTable',['入力 B','同時数','組数','時間比','95%区間','HashTrace'+ms,'Transformer'+ms,'HashTrace B/s'],rows.map(x=>{const t=x[stage];return [num(x.input),x.batch,x.pairs,t.gm.toFixed(2)+'×',speedCI(t),t.ms.toFixed(3),t.ms_base.toFixed(3),num(Math.round(t.bytes_sec))]}));
+}
+segment('stage','decode',v=>{stage=v;showGPU()});
+const changeDevice=segment('machine','cpu',v=>{device=v;showGPU()});
+document.querySelector('.metric[href="#inference"]').onclick=()=>changeDevice('cpu');
+// BPB differences. Rows use the same scale for both splits and all filters.
+const filters={raw:'学習データと64バイト以上一致する区間を除外した集計です。',strict:'通常の除外に加え、直前の16バイトと正解を合わせた17バイトが学習データに現れた位置も除きました。',post:'通常の未出位置で、文脈内にすでに現れたバイト列を使って確率を調整する補正 B を両方に適用しました。'};
+function bpRows(k){
+ const pos=x=>(x+.04)*2000;
+ $('bp').innerHTML=sets.map((set,j)=>{
+  const rows=D[set][k],a=rows.at(-1);
+  return '<div class="bpblock"><h3>'+setNames[j]+'</h3><span class="tiny">'+num(a.n)+' バイト</span><div class="delta"><b class="ht">'+f4(a.f)+'</b> &nbsp; / &nbsp; '+f4(a.b)+' <span class="tiny">（3 seed 平均）</span></div>'+rows.map(r=>'<div class="bp-row '+(r.seed==='mean'?'avg':'')+'"><span>'+(r.seed==='mean'?'平均':'seed '+r.seed)+'</span><div class="range" title="95%区間 '+ci(r)+'"><i style="left:'+pos(r.lo)+'%;width:'+(pos(r.hi)-pos(r.lo))+'%"></i><b style="left:'+pos(r.d)+'%"></b></div><span class="barval">'+signed(r.d)+'</span></div>').join('')+'<div class="bpa" aria-hidden="true">'+['−.04','−.03','−.02','−.01','0','+.01'].map(t=>'<span>'+t+'</span>').join('')+'</div></div>';
+ }).join('');
+ $('bpNote').textContent=filters[k]+' 青い点は BPB の差、横線は文書を再抽出して求めた95%区間です。';
+ table('bpTable',['区分','seed',...names,'差','差の95%区間','優位な文書','対象 B'],sets.flatMap((set,j)=>D[set][k].map(r=>[setNames[j],r.seed==='mean'?'平均':r.seed,r.f.toFixed(6),r.b.toFixed(6),signed(r.d),ci(r),r.w+' / '+[13,18][j],num(r.n)])));
+}
+$('criterion').onchange=()=>bpRows($('criterion').value);bpRows('raw');
+table('catTable',['区分','seed','種類',...names,'差'],sets.flatMap((set,j)=>Object.entries(D[set].cats).flatMap(([seed,group])=>Object.keys(cats).map(cat=>{const [f,b]=group[cat];return [setNames[j],seed,cats[cat],f4(f),f4(b),signed(f-b)]}))));
+let letters=[],current=-1;
+function readChar(i){
+ if(!letters[i]||i===current)return;
+ const [ch,f,b]=letters[i],nodes=$('heat').children;
+ if(current>=0)nodes[current].classList.remove('sel');current=i;nodes[i].classList.add('sel');
+ $('charScore').textContent='「'+(ch==='\n'?'改行':ch===' '?'空白':ch)+'」　HashTrace '+f.toFixed(3)+' bit　 /　Transformer '+b.toFixed(3)+' bit';
+}
+segment('passage','ja',v=>{
+ const p=D.demo.passages[v];letters=p.chars;current=-1;
+ $('heatBP').innerHTML='<b class="ht">HashTrace '+f4(p.bpb.flat4x)+'</b><b style="color:var(--warm)">Transformer '+f4(p.bpb['Byte1-30M'])+'</b><span class="tiny">BPB · '+p.bytes+' B</span>';
+ $('heat').classList.toggle('code',v==='code');
+ $('heat').innerHTML=letters.map(([ch,f,b],i)=>'<span data-idx="'+i+'" style="background:color-mix(in srgb,var('+(f<b?'--accent':'--warm')+') '+(Math.min(4,Math.abs(f-b))*10)+'%, transparent)">'+esc(ch)+'</span>').join('');
+ readChar(0);
+});
+$('heat').onpointerover=$('heat').onclick=e=>{if(e.target.dataset.idx!==undefined)readChar(+e.target.dataset.idx)};
+$('heat').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();readChar(Math.max(0,Math.min(letters.length-1,current+(e.key==='ArrowLeft'?-1:1))))}};
+const desc={flat4x:'毎バイト9層、表を4倍の行数に変更',three4x:'three と同じ経路、表を4倍の行数に変更',flat:'毎バイト9層、表は各32,768行',three:'3バイトごとに重い経路を通す','three（Mac）':'3バイトごとに重い経路を通し、Mac で学習',four:'4バイトごとに重い経路を通す',flatplain:'flat から参照表を除去'};
+const dev=D.dev.filter(x=>x.seed===7).sort((x,y)=>x.bpb-y.bpb);
+$('devplot').innerHTML=dev.map(x=>'<div class="brow '+(x.label==='flat4x'?'ranked':'')+'"><span>'+esc(x.label)+'</span><div class="barbg"><i class="rect" style="width:'+100*(x.bpb-1.1)/.14+'%"></i></div><span class="barval">'+f4(x.bpb)+'</span></div>').join('');
+table('devTable',['実験名','構成','パラメータ数','BPB'],dev.map(x=>[x.label,desc[x.label],num(x.params),x.bpb.toFixed(6)]));
+</script>
+</body>
+</html>
